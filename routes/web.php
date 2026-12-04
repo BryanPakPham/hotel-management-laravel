@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AmenityController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -19,10 +18,12 @@ use App\Http\Controllers\Receptionist\BookingController as ReceptionistBookingCo
 use App\Http\Controllers\Receptionist\InvoiceController as ReceptionistInvoiceController;
 use App\Http\Controllers\Receptionist\ServiceController as ReceptionistServiceController;
 use App\Http\Controllers\Receptionist\StayController as ReceptionistStayController;
+use Illuminate\Support\Facades\Route;
 
 // Trang chủ và phòng có thể xem trước khi đăng nhập.
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/highlights', [HomeController::class, 'highlights'])->name('highlights');
+Route::view('/about', 'customer.about')->name('about');
 Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
 Route::get('/rooms/{roomType:slug}', [RoomController::class, 'show'])->name('rooms.show');
 
@@ -85,7 +86,9 @@ Route::middleware(['auth', 'role:receptionist'])
     ->prefix('receptionist')
     ->name('receptionist.')
     ->group(function () {
-        Route::get('/dashboard', function () { return view('receptionist.dashboard'); })->name('dashboard');
+        Route::get('/dashboard', function () {
+            return view('receptionist.dashboard');
+        })->name('dashboard');
         Route::get('/bookings', [ReceptionistBookingController::class, 'index'])->name('bookings.index');
         Route::get('/bookings/{id}', [ReceptionistBookingController::class, 'show'])->name('bookings.show');
         Route::post('/bookings/{id}/confirm', [ReceptionistBookingController::class, 'confirm'])->name('bookings.confirm');
@@ -98,7 +101,7 @@ Route::middleware(['auth', 'role:receptionist'])
         Route::post('/invoices', [ReceptionistInvoiceController::class, 'store'])->name('invoices.store');
         Route::get('/invoices/{id}', [ReceptionistInvoiceController::class, 'show'])->name('invoices.show');
         Route::post('/invoices/{id}/payments', [ReceptionistInvoiceController::class, 'storePayment'])->name('invoices.payments.store');
-        Route::post('/bookings/{id}/cancel', [ReceptionistBookingController::class,'cancel'])->name('bookings.cancel');
+        Route::post('/bookings/{id}/cancel', [ReceptionistBookingController::class, 'cancel'])->name('bookings.cancel');
     });
 
 // Khu vực Khách hàng

@@ -7,7 +7,7 @@
 
     <title>@yield('title', 'Khám phá kỳ nghỉ | Vinpearl')</title>
 
-    <meta name="description" content="Khám phá không gian nghỉ dưỡng và lựa chọn kỳ nghỉ phù hợp với bạn.">
+    <meta name="description" content="@yield('meta_description', 'Khám phá không gian nghỉ dưỡng và lựa chọn kỳ nghỉ phù hợp với bạn.')">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,7 +75,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="#about">
+                            <a class="nav-link" href="{{ route('about') }}">
                                 Giới thiệu
                             </a>
                         </li>
@@ -376,7 +376,7 @@
                         <li><a href="#rooms">Phòng nghỉ</a></li>
                         <li><a href="#services">Dịch vụ</a></li>
                         <li><a href="{{ route('highlights') }}">Điểm nổi bật</a></li>
-                        <li><a href="#about">Giới thiệu</a></li>
+                        <li><a href="{{ route('about') }}">Giới thiệu</a></li>
                     </ul>
                 </div>
 
