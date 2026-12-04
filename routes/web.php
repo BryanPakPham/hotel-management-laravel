@@ -20,12 +20,14 @@ use App\Http\Controllers\Receptionist\ServiceController as ReceptionistServiceCo
 use App\Http\Controllers\Receptionist\StayController as ReceptionistStayController;
 use Illuminate\Support\Facades\Route;
 
-// Trang chủ và phòng có thể xem trước khi đăng nhập.
+// Trang chủ, phòng và dịch vụ có thể xem trước khi đăng nhập.
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/highlights', [HomeController::class, 'highlights'])->name('highlights');
 Route::view('/about', 'customer.about')->name('about');
 Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
 Route::get('/rooms/{roomType:slug}', [RoomController::class, 'show'])->name('rooms.show');
+Route::get('/services', [CustomerServiceController::class, 'index'])
+    ->name('customer.services.index');
 
 // Đăng nhập
 Route::get('/login', [LoginController::class, 'showLogin'])->name('login');
@@ -127,9 +129,6 @@ Route::middleware(['auth', 'role:customer'])
 
         Route::patch('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])
             ->name('bookings.cancel');
-
-        Route::get('/services', [CustomerServiceController::class, 'index'])
-            ->name('services.index');
 
         Route::get('/account', [AccountController::class, 'edit'])
             ->name('account.edit');

@@ -62,8 +62,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link"
-                                href="{{ auth()->check() ? route('customer.services.index') : route('rooms.index') }}">
+                            <a class="nav-link" href="{{ route('customer.services.index') }}">
                                 Dịch vụ
                             </a>
                         </li>
