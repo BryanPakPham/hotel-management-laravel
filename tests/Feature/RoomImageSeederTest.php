@@ -6,6 +6,7 @@ use App\Models\RoomImage;
 use App\Models\RoomType;
 use Database\Seeders\RoomImageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RoomImageSeederTest extends TestCase
@@ -14,6 +15,8 @@ class RoomImageSeederTest extends TestCase
 
     public function test_it_links_four_images_to_each_room_type_idempotently(): void
     {
+        Storage::fake('public');
+
         $roomType = RoomType::query()->create([
             'name' => 'Superior',
             'slug' => 'superior',
@@ -41,5 +44,7 @@ class RoomImageSeederTest extends TestCase
                 ->pluck('path')
                 ->all()
         );
+
+        Storage::disk('public')->assertCount('room-images', 4);
     }
 }

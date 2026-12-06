@@ -21,6 +21,25 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Local Setup
+
+After cloning the repository, install dependencies and create `.env`:
+
+```bash
+composer install
+cp .env.example .env
+```
+
+Create an empty database, set its connection in `.env`, then run:
+
+```bash
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+```
+
+The database seeder creates all eight sample room types and copies their room photos from `database/seeders/assets/room-images` into Laravel's public storage disk.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
