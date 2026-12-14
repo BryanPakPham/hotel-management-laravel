@@ -119,30 +119,32 @@
 
 
     <!-- ================= HERO ================= -->
-    <section class="customer-hero">
+   <section class="customer-hero">
 
-        {{-- TODO: Bổ sung ảnh nền nghỉ dưỡng tại đây.
-             Đặt ảnh trong public/assets/images/banners/
-             và cập nhật background-image trong customer.css. --}}
+    <video class="hero-video" autoplay muted loop playsinline>
+        <source src="{{ asset('assets/videos/introduce3.mp4') }}"
+                type="video/mp4">
+    </video>
 
-        <div class="hero-overlay"></div>
+    <div class="hero-overlay"></div>
 
-        <div class="container hero-content">
-            <span class="hero-eyebrow">DISCOVER YOUR NEXT JOURNEY</span>
+    <div class="container hero-content">
+        <span class="hero-eyebrow">
+            DISCOVER YOUR NEXT JOURNEY
+        </span>
 
-            <h1 class="hero-title">
-                Khám phá kỳ nghỉ </br>
+        <h1 class="hero-title">
+            Khám phá kỳ nghỉ <br>
+            <span>trong mơ của bạn</span>
+        </h1>
 
-                <span>trong mơ của bạn</span>
-            </h1>
+        <p class="hero-description">
+            Tận hưởng những khoảnh khắc đáng nhớ
+            trong không gian nghỉ dưỡng tuyệt vời.
+        </p>
+    </div>
 
-            <p class="hero-description">
-                Tận hưởng những khoảnh khắc đáng nhớ
-                trong không gian nghỉ dưỡng tuyệt vời.
-            </p>
-        </div>
-
-    </section>
+</section>
 
 
     <!-- ================= SEARCH / BOOKING ================= -->
