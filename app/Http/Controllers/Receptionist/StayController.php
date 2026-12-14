@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Receptionist;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 
 class StayController extends Controller
@@ -39,160 +39,128 @@ class StayController extends Controller
             ->orderBy('bookings.check_in_date')
             ->get();
 
-        $phongTrong = DB::table('rooms')
-            ->where('status', 'available')
-            ->orderBy('room_number')
-            ->get();
-
         return view(
             'receptionist.stays.index',
-            compact('datPhong', 'phongTrong')
+            compact('datPhong')
         );
     }
 
-    // Nhan phong
-    public function checkIn(Request $request, $bookingRoomId)
+    // Nhận phòng theo số phòng đã được phân khi xác nhận đơn.
+    public function checkIn($bookingRoomId)
     {
-        $request->validate([
-            'room_id' => 'required|integer|exists:rooms,id'
-        ]);
-
         $nhanVienId = auth()->id();
 
         if (!$nhanVienId) {
-            return back()->with(
-                'error',
-                'Vui lòng đăng nhập trước khi trả phòng.'
-            );
+            return back()->with('error', 'Vui lòng đăng nhập trước khi nhận phòng.');
         }
 
         try {
-            DB::transaction(function () use (
-                $request,
-                $bookingRoomId,
-                $nhanVienId
-            ) {
+            DB::transaction(function () use ($bookingRoomId, $nhanVienId) {
                 $chiTietDatPhong = DB::table('booking_rooms')
-                    ->join(
-                        'bookings',
-                        'booking_rooms.booking_id',
-                        '=',
-                        'bookings.id'
-                    )
+                    ->join('bookings', 'booking_rooms.booking_id', '=', 'bookings.id')
                     ->where('booking_rooms.id', $bookingRoomId)
                     ->select(
                         'booking_rooms.*',
-                        'bookings.status as booking_status'
+                        'bookings.status as booking_status',
+                        'bookings.check_in_date',
+                        'bookings.check_out_date'
                     )
                     ->lockForUpdate()
                     ->first();
 
                 if (!$chiTietDatPhong) {
-                    throw new \Exception(
-                        'Không tìm thấy chi tiết đặt phòng.'
-                    );
-                }
-
-                if (!in_array(
-                    $chiTietDatPhong->booking_status,
-                    ['confirmed', 'checked_in']
-                )) {
-                    throw new \Exception(
-                        'Đơn đặt phòng chưa đủ điều kiện nhận phòng.'
-                    );
-                }
-
-                $luuTru = DB::table('stay_records')
-                    ->where('booking_room_id', $bookingRoomId)
-                    ->first();
-
-                if ($luuTru) {
-                    throw new \Exception(
-                        'Phòng này đã được làm thủ tục nhận phòng.'
-                    );
-                }
-
-                $phong = DB::table('rooms')
-                    ->where('id', $request->room_id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (!$phong) {
-                    throw new \Exception(
-                        'Không tìm thấy phòng được chọn.'
-                    );
-                }
-
-                if ($phong->status != 'available') {
-                    throw new \Exception(
-                        'Phòng này không còn trong.'
-                    );
-                }
-
-                if (
-                    $phong->room_type_id !=
-                    $chiTietDatPhong->room_type_id
-                ) {
-                    throw new \Exception(
-                        'Loại phòng không phù hợp với đơn đặt.'
-                    );
-                }
-
-                DB::table('booking_rooms')
-                    ->where('id', $bookingRoomId)
-                    ->update([
-                        'room_id' => $request->room_id,
-                        'updated_at' => now()
+                    throw ValidationException::withMessages([
+                        'booking' => 'Không tìm thấy chi tiết đặt phòng.'
                     ]);
+                }
+
+                if (!in_array($chiTietDatPhong->booking_status, ['confirmed', 'checked_in'], true)) {
+                    throw ValidationException::withMessages([
+                        'booking' => 'Đơn đặt phòng chưa đủ điều kiện nhận phòng.'
+                    ]);
+                }
+
+                if (!$chiTietDatPhong->room_id) {
+                    throw ValidationException::withMessages([
+                        'room' => 'Đơn chưa được phân phòng. Vui lòng xử lý phân phòng trước.'
+                    ]);
+                }
+
+                $today = today()->toDateString();
+
+                if ($today < $chiTietDatPhong->check_in_date || $today >= $chiTietDatPhong->check_out_date) {
+                    throw ValidationException::withMessages([
+                        'booking' => 'Chỉ được nhận phòng trong khoảng ngày lưu trú đã đặt.'
+                    ]);
+                }
+
+                if (DB::table('stay_records')->where('booking_room_id', $bookingRoomId)->exists()) {
+                    throw ValidationException::withMessages([
+                        'booking' => 'Chi tiết đặt phòng này đã được làm thủ tục nhận phòng.'
+                    ]);
+                }
+
+                // Không lấy room_id từ request và không ghi đè phòng đã phân.
+                $roomId = $chiTietDatPhong->room_id;
+                $phong = DB::table('rooms')->where('id', $roomId)->lockForUpdate()->first();
+
+                if (!$phong || $phong->room_type_id != $chiTietDatPhong->room_type_id) {
+                    throw ValidationException::withMessages([
+                        'room' => 'Phòng đã phân không tồn tại hoặc không đúng loại phòng.'
+                    ]);
+                }
+
+                if ($phong->status !== 'available') {
+                    throw ValidationException::withMessages([
+                        'room' => 'Phòng đã phân chưa sẵn sàng để nhận khách.'
+                    ]);
+                }
+
+                $dangLuuTru = DB::table('stay_records')
+                    ->join('booking_rooms', 'stay_records.booking_room_id', '=', 'booking_rooms.id')
+                    ->where('booking_rooms.room_id', $roomId)
+                    ->whereNull('stay_records.actual_check_out')
+                    ->exists();
+
+                if ($dangLuuTru) {
+                    throw ValidationException::withMessages([
+                        'room' => 'Phòng này vẫn đang có khách lưu trú.'
+                    ]);
+                }
 
                 DB::table('stay_records')->insert([
                     'booking_room_id' => $bookingRoomId,
                     'checked_in_by' => $nhanVienId,
                     'actual_check_in' => now(),
                     'created_at' => now(),
-                    'updated_at' => now()
+                    'updated_at' => now(),
                 ]);
 
-                DB::table('rooms')
-                    ->where('id', $request->room_id)
-                    ->update([
-                        'status' => 'occupied',
-                        'updated_at' => now()
-                    ]);
+                DB::table('rooms')->where('id', $roomId)->update([
+                    'status' => 'occupied',
+                    'updated_at' => now(),
+                ]);
 
                 $soPhongChuaNhan = DB::table('booking_rooms')
-                    ->leftJoin(
-                        'stay_records',
-                        'booking_rooms.id',
-                        '=',
-                        'stay_records.booking_room_id'
-                    )
-                    ->where(
-                        'booking_rooms.booking_id',
-                        $chiTietDatPhong->booking_id
-                    )
+                    ->leftJoin('stay_records', 'booking_rooms.id', '=', 'stay_records.booking_room_id')
+                    ->where('booking_rooms.booking_id', $chiTietDatPhong->booking_id)
                     ->whereNull('stay_records.id')
                     ->count();
 
                 if ($soPhongChuaNhan == 0) {
-                    DB::table('bookings')
-                        ->where(
-                            'id',
-                            $chiTietDatPhong->booking_id
-                        )
-                        ->update([
-                            'status' => 'checked_in',
-                            'updated_at' => now()
-                        ]);
+                    DB::table('bookings')->where('id', $chiTietDatPhong->booking_id)->update([
+                        'status' => 'checked_in',
+                        'updated_at' => now(),
+                    ]);
                 }
-            });
+            }, 3);
 
-            return back()->with(
-                'success',
-                'Nhận phòng thành công.'
-            );
+            return back()->with('success', 'Nhận phòng thành công.');
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors());
         } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
+            report($e);
+            return back()->with('error', 'Không thể nhận phòng. Vui lòng thử lại.');
         }
     }
 

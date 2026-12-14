@@ -9,9 +9,11 @@
     <div class="mb-4">
         <h3 class="fw-bold mb-1">Tổng quan khách sạn</h3>
         <p class="text-secondary mb-0">
-            Theo dõi tình hình phòng và hoạt động đặt phòng.
+            Theo dõi doanh thu, tình hình phòng và hoạt động đặt phòng.
         </p>
     </div>
+
+    @include('admin.revenue.summary')
 
     {{-- Thống kê phòng --}}
     <div class="row g-3 mb-4">

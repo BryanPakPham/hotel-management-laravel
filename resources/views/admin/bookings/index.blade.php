@@ -1,4 +1,3 @@
-
 @extends('layouts.admin')
 
 @section('title', 'Quản lý đặt phòng')
@@ -10,16 +9,14 @@
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             {{ session('success') }}
-            <button type="button" class="btn-close"
-                    data-bs-dismiss="alert" aria-label="Đóng"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
     @endif
 
     @if (session('error'))
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             {{ session('error') }}
-            <button type="button" class="btn-close"
-                    data-bs-dismiss="alert" aria-label="Đóng"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
     @endif
 
@@ -76,22 +73,14 @@
     <div class="card border-0 shadow-sm rounded-3 mb-4">
         <div class="card-body p-4">
 
-            <form action="{{ route('admin.bookings.index') }}"
-                  method="GET"
-                  class="row g-3">
+            <form action="{{ route('admin.bookings.index') }}" method="GET" class="row g-3">
 
                 <div class="col-lg-4 col-md-6">
                     <label for="keyword" class="form-label">
                         Tìm kiếm
                     </label>
-                    <input
-                        type="text"
-                        id="keyword"
-                        name="keyword"
-                        class="form-control"
-                        placeholder="Mã đặt phòng, tên hoặc SĐT..."
-                        value="{{ request('keyword') }}"
-                    >
+                    <input type="text" id="keyword" name="keyword" class="form-control"
+                        placeholder="Mã đặt phòng, tên hoặc SĐT..." value="{{ request('keyword') }}">
                 </div>
 
                 <div class="col-lg-3 col-md-6">
@@ -100,28 +89,22 @@
                     </label>
                     <select id="status" name="status" class="form-select">
                         <option value="">Tất cả trạng thái</option>
-                        <option value="pending"
-                            @selected(request('status') == 'pending')>
+                        <option value="pending" @selected(request('status') == 'pending')>
                             Chờ xác nhận
                         </option>
-                        <option value="confirmed"
-                            @selected(request('status') == 'confirmed')>
+                        <option value="confirmed" @selected(request('status') == 'confirmed')>
                             Đã xác nhận
                         </option>
-                        <option value="checked_in"
-                            @selected(request('status') == 'checked_in')>
+                        <option value="checked_in" @selected(request('status') == 'checked_in')>
                             Đang lưu trú
                         </option>
-                        <option value="checked_out"
-                            @selected(request('status') == 'checked_out')>
+                        <option value="checked_out" @selected(request('status') == 'checked_out')>
                             Đã trả phòng
                         </option>
-                        <option value="cancelled"
-                            @selected(request('status') == 'cancelled')>
+                        <option value="cancelled" @selected(request('status') == 'cancelled')>
                             Đã hủy
                         </option>
-                        <option value="no_show"
-                            @selected(request('status') == 'no_show')>
+                        <option value="no_show" @selected(request('status') == 'no_show')>
                             Không đến
                         </option>
                     </select>
@@ -131,26 +114,16 @@
                     <label for="check_in_date" class="form-label">
                         Nhận phòng từ
                     </label>
-                    <input
-                        type="date"
-                        id="check_in_date"
-                        name="check_in_date"
-                        class="form-control"
-                        value="{{ request('check_in_date') }}"
-                    >
+                    <input type="date" id="check_in_date" name="check_in_date" class="form-control"
+                        value="{{ request('check_in_date') }}">
                 </div>
 
                 <div class="col-lg-3 col-md-6">
                     <label for="check_in_date_to" class="form-label">
                         Nhận phòng đến
                     </label>
-                    <input
-                        type="date"
-                        id="check_in_date_to"
-                        name="check_in_date_to"
-                        class="form-control"
-                        value="{{ request('check_in_date_to') }}"
-                    >
+                    <input type="date" id="check_in_date_to" name="check_in_date_to" class="form-control"
+                        value="{{ request('check_in_date_to') }}">
                 </div>
 
                 <div class="col-12 d-flex gap-2">
@@ -159,8 +132,7 @@
                         Tìm kiếm
                     </button>
 
-                    <a href="{{ route('admin.bookings.index') }}"
-                       class="btn btn-outline-secondary">
+                    <a href="{{ route('admin.bookings.index') }}" class="btn btn-outline-secondary">
                         Làm mới
                     </a>
                 </div>
@@ -226,6 +198,13 @@
 
                                 <td class="text-nowrap fw-semibold">
                                     {{ number_format($booking->total_amount, 0, ',', '.') }} đ
+
+                                    @if ($booking->coupon_code)
+                                        <div class="small text-success mt-1">
+                                            {{ $booking->coupon_code }}
+                                            (-{{ number_format($booking->discount_amount, 0, ',', '.') }} đ)
+                                        </div>
+                                    @endif
                                 </td>
 
                                 <td>
@@ -234,37 +213,37 @@
                                             <span class="badge bg-warning-subtle text-warning-emphasis">
                                                 Chờ xác nhận
                                             </span>
-                                            @break
+                                        @break
 
                                         @case('confirmed')
                                             <span class="badge bg-success-subtle text-success">
                                                 Đã xác nhận
                                             </span>
-                                            @break
+                                        @break
 
                                         @case('checked_in')
                                             <span class="badge bg-primary-subtle text-primary">
                                                 Đang lưu trú
                                             </span>
-                                            @break
+                                        @break
 
                                         @case('checked_out')
                                             <span class="badge bg-secondary-subtle text-secondary">
                                                 Đã trả phòng
                                             </span>
-                                            @break
+                                        @break
 
                                         @case('cancelled')
                                             <span class="badge bg-danger-subtle text-danger">
                                                 Đã hủy
                                             </span>
-                                            @break
+                                        @break
 
                                         @case('no_show')
                                             <span class="badge bg-dark-subtle text-dark">
                                                 Không đến
                                             </span>
-                                            @break
+                                        @break
 
                                         @default
                                             <span class="badge bg-secondary">
@@ -274,49 +253,46 @@
                                 </td>
 
                                 <td class="text-center">
-                                    <a
-                                        href="{{ route('admin.bookings.show', $booking->id) }}"
-                                        class="btn btn-sm btn-outline-primary"
-                                    >
+                                    <a href="{{ route('admin.bookings.show', $booking->id) }}"
+                                        class="btn btn-sm btn-outline-primary">
                                         <i class="bi bi-eye me-1"></i>
                                         Chi tiết
                                     </a>
                                 </td>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="8"
-                                    class="text-center text-secondary py-5">
-                                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                                    Không tìm thấy đơn đặt phòng phù hợp.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="text-center text-secondary py-5">
+                                        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                        Không tìm thấy đơn đặt phòng phù hợp.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
 
-                </table>
-            </div>
-
-            {{-- Thông tin và phân trang --}}
-            <div class="d-flex justify-content-between align-items-center mt-4">
-
-                <div class="text-secondary small">
-                    @if ($bookings->total() > 0)
-                        Hiển thị {{ $bookings->firstItem() }}
-                        - {{ $bookings->lastItem() }}
-                        trong tổng số {{ $bookings->total() }} đơn
-                    @else
-                        Không có đơn đặt phòng nào.
-                    @endif
+                    </table>
                 </div>
 
-                <div class="ms-auto">
-                    {{ $bookings->links('pagination::bootstrap-5') }}
+                {{-- Thông tin và phân trang --}}
+                <div class="d-flex justify-content-between align-items-center mt-4">
+
+                    <div class="text-secondary small">
+                        @if ($bookings->total() > 0)
+                            Hiển thị {{ $bookings->firstItem() }}
+                            - {{ $bookings->lastItem() }}
+                            trong tổng số {{ $bookings->total() }} đơn
+                        @else
+                            Không có đơn đặt phòng nào.
+                        @endif
+                    </div>
+
+                    <div class="ms-auto">
+                        {{ $bookings->links('pagination::bootstrap-5') }}
+                    </div>
+
                 </div>
 
             </div>
-
         </div>
-    </div>
 
-@endsection
+    @endsection

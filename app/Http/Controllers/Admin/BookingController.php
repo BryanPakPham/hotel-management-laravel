@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\RoomAvailabilityService;
+use App\Services\RoomAssignmentService;
 
 class BookingController extends Controller
 {
@@ -79,11 +81,9 @@ class BookingController extends Controller
             ->where('id', $id)
             ->first();
 
-        if (!$booking) {
-            abort(404);
-        }
+        abort_if(!$booking, 404, 'Không tìm thấy đơn đặt phòng.');
 
-        // Lấy danh sách loại phòng và phòng được gán cho đơn đặt.
+        // Lấy thông tin phòng khách đã đặt
         $bookingRooms = DB::table('booking_rooms')
             ->leftJoin(
                 'room_types',
@@ -105,38 +105,44 @@ class BookingController extends Controller
             )
             ->get();
 
+        // Lấy danh sách phòng phù hợp nếu đơn chưa xác nhận
+        if ($booking->status === 'pending') {
+
+            $availability = app(RoomAvailabilityService::class);
+
+            foreach ($bookingRooms as $bookingRoom) {
+
+                $bookingRoom->available_rooms =
+                    $availability->availableRooms(
+                        $bookingRoom->room_type_id,
+                        $booking->check_in_date,
+                        $booking->check_out_date,
+                        $bookingRoom->id
+                    );
+            }
+        }
+
         return view('admin.bookings.show', compact(
             'booking',
             'bookingRooms'
         ));
     }
-    public function confirm(string $id)
+
+    public function confirm(Request $request, string $id)
     {
-        $booking = DB::table('bookings')->where('id', $id)->first();
-
-        if (!$booking) {
-            abort(404);
-        }
-
-        if ($booking->status !== 'pending') {
-            return redirect()
-                ->route('admin.bookings.show', $id)
-                ->with('error', 'Chỉ có thể xác nhận đơn đang chờ xử lý.');
-        }
-
-        DB::table('bookings')
-            ->where('id', $id)
-            ->where('status', 'pending')
-            ->update([
-                'status' => 'confirmed',
-                'updated_at' => now(),
-            ]);
+        app(RoomAssignmentService::class)->confirm(
+            $id,
+            $request->input('room_ids')
+        );
 
         return redirect()
             ->route('admin.bookings.show', $id)
-            ->with('success', 'Xác nhận đặt phòng thành công.');
+            ->with(
+                'success',
+                'Phân phòng và xác nhận đặt phòng thành công.'
+            );
     }
-
+    
     public function cancel(Request $request, string $id)
     {
         $request->validate([

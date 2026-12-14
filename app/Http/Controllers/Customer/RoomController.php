@@ -7,6 +7,8 @@ use App\Models\RoomType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use App\Services\RoomAvailabilityService;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class RoomController extends Controller
 {
@@ -22,55 +24,73 @@ class RoomController extends Controller
         ]);
 
         $checkin = $validated['checkin'] ?? Carbon::today()->toDateString();
-        $checkout = $validated['checkout'] ?? Carbon::tomorrow()->toDateString();
+        $checkout = $validated['checkout'] ?? Carbon::parse($checkin)->addDay()->toDateString();
+
         $adultsRequested = $validated['adults'] ?? 2;
         $childrenRequested = $validated['children'] ?? 0;
         $roomsRequested = $validated['rooms'] ?? 1;
 
+        $availability = app(RoomAvailabilityService::class);
+
+        // Lấy các loại phòng phù hợp sức chứa
         $roomTypes = RoomType::query()
             ->with([
-                'images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order'),
+                'images' => fn($query) => $query
+                    ->orderByDesc('is_primary')
+                    ->orderBy('sort_order'),
                 'amenities',
             ])
             ->where('max_adults', '>=', $adultsRequested)
             ->where('max_children', '>=', $childrenRequested)
-            ->whereHas('rooms', function ($query) use ($checkin, $checkout) {
-                $query->where('status', 'available')
-                    ->whereDoesntHave('bookingRooms.booking', function ($booking) use ($checkin, $checkout) {
-                        $booking->whereNotIn('status', ['cancelled', 'completed'])
-                            ->whereDate('check_in_date', '<', $checkout)
-                            ->whereDate('check_out_date', '>', $checkin);
-                    });
-            })
-            ->whereHas('rooms', function ($query) use ($checkin, $checkout) {
-                $query->where('status', 'available')
-                    ->whereDoesntHave('bookingRooms.booking', function ($booking) use ($checkin, $checkout) {
-                        $booking->whereNotIn('status', ['cancelled', 'completed'])
-                            ->whereDate('check_in_date', '<', $checkout)
-                            ->whereDate('check_out_date', '>', $checkin);
-                    });
-            }, '>=', $roomsRequested)
-            ->withCount(['rooms as available_rooms_count' => function ($query) use ($checkin, $checkout) {
-                $query->where('status', 'available')
-                    ->whereDoesntHave('bookingRooms.booking', function ($booking) use ($checkin, $checkout) {
-                        $booking->whereNotIn('status', ['cancelled', 'completed'])
-                            ->whereDate('check_in_date', '<', $checkout)
-                            ->whereDate('check_out_date', '>', $checkin);
-                    });
-            }])
             ->orderBy('base_price')
-            ->paginate(9)
-            ->withQueryString();
-        $roomTypes->getCollection()->each(function ($roomType) {
+            ->get();
+
+        // Tính số lượng phòng thực tế còn có thể đặt
+        foreach ($roomTypes as $roomType) {
+
+            $roomType->available_rooms_count = $availability
+                ->availableCount(
+                    $roomType->id,
+                    $checkin,
+                    $checkout
+                );
+
             $roomType->setRelation(
                 'images',
                 $roomType->images
-                    ->filter(fn ($image) => Storage::disk('public')->exists($image->path))
+                    ->filter(
+                        fn($image) =>
+                        Storage::disk('public')->exists($image->path)
+                    )
                     ->values()
             );
-        });
+        }
 
-        return view('customer.rooms.index', compact('roomTypes', 'checkin', 'checkout'));
+        // Chỉ hiển thị loại phòng còn đủ số lượng
+        $roomTypes = $roomTypes->filter(function ($roomType) use ($roomsRequested) {
+            return $roomType->available_rooms_count >= $roomsRequested;
+        })->values();
+
+        // Phân trang
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $perPage = 9;
+
+        $roomTypes = new LengthAwarePaginator(
+            $roomTypes->forPage($page, $perPage)->values(),
+            $roomTypes->count(),
+            $perPage,
+            $page,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+        return view('customer.rooms.index', compact(
+            'roomTypes',
+            'checkin',
+            'checkout'
+        ));
     }
 
     public function show(Request $request, RoomType $roomType)
@@ -84,19 +104,22 @@ class RoomController extends Controller
         $checkout = $validated['checkout'] ?? Carbon::tomorrow()->toDateString();
 
         $roomType->load([
-            'images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order'),
+            'images' => fn($query) => $query
+                ->orderByDesc('is_primary')
+                ->orderBy('sort_order'),
             'amenities',
-            'rooms' => fn ($query) => $query->where('status', 'available')
-                ->whereDoesntHave('bookingRooms.booking', function ($booking) use ($checkin, $checkout) {
-                    $booking->whereNotIn('status', ['cancelled', 'completed'])
-                        ->whereDate('check_in_date', '<', $checkout)
-                        ->whereDate('check_out_date', '>', $checkin);
-                }),
         ]);
+
+        $availableCount = app(RoomAvailabilityService::class)
+            ->availableCount(
+                $roomType->id,
+                $checkin,
+                $checkout
+            );
         $roomType->setRelation(
             'images',
             $roomType->images
-                ->filter(fn ($image) => Storage::disk('public')->exists($image->path))
+                ->filter(fn($image) => Storage::disk('public')->exists($image->path))
                 ->values()
         );
 
@@ -145,7 +168,8 @@ class RoomController extends Controller
             'checkout',
             'nearbyPlaces',
             'roomServices',
-            'policies'
+            'policies',
+            'availableCount'
         ));
     }
 }

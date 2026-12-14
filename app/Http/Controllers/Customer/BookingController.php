@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\CouponService;
+use App\Services\RoomAvailabilityService;
 
 class BookingController extends Controller
 {
@@ -35,30 +37,40 @@ class BookingController extends Controller
             'children' => ['nullable', 'integer', 'min:0', 'max:20'],
         ]);
 
-        $roomType = RoomType::with('amenities')->findOrFail($validated['room_type_id']);
+        $roomType = RoomType::with('amenities')
+            ->findOrFail($validated['room_type_id']);
+
+        // Kiểm tra sức chứa
         if (
             $validated['adults'] > $roomType->max_adults
             || ($validated['children'] ?? 0) > $roomType->max_children
         ) {
             return redirect()->route('rooms.index', $validated)
-                ->withErrors(['room_type_id' => 'Loại phòng này không đủ sức chứa cho số khách đã chọn.']);
+                ->withErrors([
+                    'room_type_id' => 'Loại phòng này không đủ sức chứa.'
+                ]);
         }
 
-        $availableRooms = $roomType->rooms()
-            ->where('status', 'available')
-            ->whereDoesntHave('bookingRooms.booking', function ($booking) use ($validated) {
-                $booking->whereNotIn('status', ['cancelled', 'completed'])
-                    ->whereDate('check_in_date', '<', $validated['checkout'])
-                    ->whereDate('check_out_date', '>', $validated['checkin']);
-            })
-            ->get();
+        // Kiểm tra số lượng phòng còn có thể đặt
+        $availableCount = app(RoomAvailabilityService::class)
+            ->availableCount(
+                $roomType->id,
+                $validated['checkin'],
+                $validated['checkout']
+            );
 
-        if ($availableRooms->isEmpty()) {
+        if ($availableCount <= 0) {
             return redirect()->route('rooms.index', $validated)
-                ->withErrors(['room_type_id' => 'Loại phòng này không còn phòng trong khoảng thời gian đã chọn.']);
+                ->withErrors([
+                    'room_type_id' => 'Loại phòng này đã hết chỗ trong thời gian đã chọn.'
+                ]);
         }
 
-        return view('customer.bookings.create', compact('roomType', 'availableRooms', 'validated'));
+        return view('customer.bookings.create', compact(
+            'roomType',
+            'availableCount',
+            'validated'
+        ));
     }
 
     public function store(Request $request)
@@ -73,10 +85,15 @@ class BookingController extends Controller
             'guest_phone' => ['required', 'string', 'max:30'],
             'guest_email' => ['required', 'email', 'max:120'],
             'note' => ['nullable', 'string', 'max:500'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
         ]);
 
         $booking = DB::transaction(function () use ($request, $validated) {
-            $roomType = RoomType::findOrFail($validated['room_type_id']);
+
+            $roomType = RoomType::lockForUpdate()
+                ->findOrFail($validated['room_type_id']);
+
+            // Kiểm tra sức chứa của phòng
             if (
                 $validated['adults'] > $roomType->max_adults
                 || ($validated['children'] ?? 0) > $roomType->max_children
@@ -86,25 +103,41 @@ class BookingController extends Controller
                 ]);
             }
 
-            $room = $roomType->rooms()
-                ->where('status', 'available')
-                ->whereDoesntHave('bookingRooms.booking', function ($booking) use ($validated) {
-                    $booking->whereNotIn('status', ['cancelled', 'completed'])
-                        ->whereDate('check_in_date', '<', $validated['checkout'])
-                        ->whereDate('check_out_date', '>', $validated['checkin']);
-                })
-                ->lockForUpdate()
-                ->first();
+            // Kiểm tra phòng còn trống
+            $availableCount = app(RoomAvailabilityService::class)
+                ->availableCount(
+                    $roomType->id,
+                    $validated['checkin'],
+                    $validated['checkout']
+                );
 
-            if (! $room) {
-                abort(409, 'Phòng vừa được đặt bởi khách khác. Vui lòng chọn thời gian khác.');
+            if ($availableCount <= 0) {
+                throw ValidationException::withMessages([
+                    'room_type_id' => 'Loại phòng này đã hết chỗ. Vui lòng chọn thời gian khác.',
+                ]);
             }
 
-            $nights = Carbon::parse($validated['checkin'])->diffInDays(Carbon::parse($validated['checkout']));
+            // Tính tiền phòng ban đầu
+            $nights = Carbon::parse($validated['checkin'])
+                ->diffInDays(Carbon::parse($validated['checkout']));
+
             $total = $nights * (float) $roomType->base_price;
 
+            // Kiểm tra và tính tiền giảm giá
+            $coupon = app(CouponService::class)->calculate(
+                $validated['coupon_code'] ?? null,
+                $total
+            );
+
+            // Tính tổng tiền sau giảm giá
+            $finalTotal = round(
+                max(0, $total - $coupon['discount_amount']),
+                2
+            );
+
+            // Tạo đơn đặt phòng
             $booking = Booking::create([
-                'booking_code' => 'BK-'.Str::upper(Str::random(8)),
+                'booking_code' => 'BK-' . Str::upper(Str::random(8)),
                 'user_id' => $request->user()->id,
                 'guest_name' => $validated['guest_name'],
                 'guest_phone' => $validated['guest_phone'],
@@ -115,20 +148,31 @@ class BookingController extends Controller
                 'num_adults' => $validated['adults'],
                 'num_children' => $validated['children'] ?? 0,
                 'status' => 'pending',
-                'total_amount' => $total,
+
+                'coupon_id' => $coupon['coupon_id'],
+                'coupon_code' => $coupon['coupon_code'],
+                'discount_amount' => $coupon['discount_amount'],
+
+                'total_amount' => $finalTotal,
             ]);
 
+            // Lưu thông tin phòng được đặt
             $booking->bookingRooms()->create([
                 'room_type_id' => $roomType->id,
-                'room_id' => $room->id,
+                'room_id' => null,
                 'price_per_night' => $roomType->base_price,
             ]);
 
             return $booking;
         });
 
-        return redirect()->route('customer.bookings.show', $booking)
-            ->with('success', 'Đặt phòng thành công. Mã đặt phòng của bạn là '.$booking->booking_code.'.');
+        return redirect()
+            ->route('customer.bookings.show', $booking)
+            ->with(
+                'success',
+                'Đặt phòng thành công. Mã đặt phòng của bạn là '
+                    . $booking->booking_code . '.'
+            );
     }
 
     public function show(Request $request, Booking $booking)

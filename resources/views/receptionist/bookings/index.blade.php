@@ -1,4 +1,3 @@
-
 @extends('layouts.receptionist')
 
 @section('title', 'Quản lý đặt phòng')
@@ -6,217 +5,212 @@
 @section('breadcrumb', 'Trang chủ / Đặt phòng')
 
 @section('sidebar')
-    <a href="{{ route('receptionist.dashboard') }}"
-       class="receptionist-menu-link active">
+    <a href="{{ route('receptionist.dashboard') }}" class="receptionist-menu-link active">
         <i class="bi bi-grid"></i>
         <span>Tổng quan</span>
     </a>
 
-    <a href="{{ route('receptionist.bookings.index') }}"
-       class="receptionist-menu-link">
+    <a href="{{ route('receptionist.bookings.index') }}" class="receptionist-menu-link">
         <i class="bi bi-calendar-check"></i>
         <span>Quản lý đặt phòng</span>
     </a>
 
-    <a href="{{ route('receptionist.stays.index') }}"
-       class="receptionist-menu-link">
+    <a href="{{ route('receptionist.stays.index') }}" class="receptionist-menu-link">
         <i class="bi bi-door-open"></i>
         <span>Quản lý lưu trú</span>
     </a>
 
-    <a href="{{ route('receptionist.services.index') }}"
-       class="receptionist-menu-link">
+    <a href="{{ route('receptionist.services.index') }}" class="receptionist-menu-link">
         <i class="bi bi-bell"></i>
         <span>Quản lý dịch vụ</span>
     </a>
 
-    <a href="{{ route('receptionist.invoices.index') }}"
-       class="receptionist-menu-link">
+    <a href="{{ route('receptionist.invoices.index') }}" class="receptionist-menu-link">
         <i class="bi bi-receipt"></i>
         <span>Quản lý hóa đơn</span>
     </a>
 @endsection
 
 @push('styles')
-<style>
-    .booking-summary-card {
-        background: white;
-        border: 1px solid #e7e9ed;
-        border-radius: 12px;
-        padding: 20px;
-        height: 100%;
-        box-shadow: 0 3px 12px rgba(23, 50, 77, .03);
-    }
-
-    .booking-summary-label {
-        color: #7a8491;
-        font-size: 13px;
-        margin-bottom: 10px;
-    }
-
-    .booking-summary-value {
-        color: #17324d;
-        font-size: 26px;
-        font-weight: 700;
-    }
-
-    .booking-summary-icon {
-        width: 45px;
-        height: 45px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #f4efe4;
-        color: #b49a65;
-        border-radius: 10px;
-        font-size: 21px;
-    }
-
-    .booking-data-card {
-        margin-top: 25px;
-        background: white;
-        border: 1px solid #e7e9ed;
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 3px 12px rgba(23, 50, 77, .03);
-    }
-
-    .booking-data-header {
-        padding: 20px 24px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        border-bottom: 1px solid #e7e9ed;
-    }
-
-    .booking-data-header h5 {
-        font-size: 17px;
-        font-weight: 700;
-        color: #17324d;
-        margin: 0;
-    }
-
-    .booking-record-count {
-        color: #927640;
-        background: #f7f2e8;
-        border-radius: 20px;
-        padding: 7px 12px;
-        font-size: 12px;
-        font-weight: 600;
-    }
-
-    .booking-table {
-        margin: 0;
-        vertical-align: middle;
-    }
-
-    .booking-table thead th {
-        background: #f8f9fb;
-        color: #647084;
-        font-size: 11px;
-        letter-spacing: .4px;
-        font-weight: 700;
-        padding: 15px;
-        white-space: nowrap;
-        border-bottom: 1px solid #e7e9ed;
-    }
-
-    .booking-table tbody td {
-        padding: 15px;
-        font-size: 13px;
-        white-space: nowrap;
-        border-color: #eef0f3;
-    }
-
-    .booking-table tbody tr:hover td {
-        background: #fcfaf5;
-    }
-
-    .booking-code {
-        color: #17324d;
-        font-weight: 700;
-    }
-
-    .booking-guest-name {
-        color: #344054;
-        font-weight: 600;
-    }
-
-    .booking-amount {
-        color: #17324d;
-        font-weight: 700;
-    }
-
-    .booking-status {
-        display: inline-block;
-        padding: 6px 10px;
-        border-radius: 20px;
-        background: #f4efe4;
-        color: #927640;
-        font-size: 11px;
-        font-weight: 700;
-    }
-
-    .booking-detail-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 12px;
-        background: #17324d;
-        color: white;
-        border-radius: 6px;
-        text-decoration: none;
-        font-size: 12px;
-        transition: .2s;
-    }
-
-    .booking-detail-btn:hover {
-        background: #b49a65;
-        color: white;
-    }
-
-    .booking-empty {
-        text-align: center;
-        padding: 45px 20px !important;
-        color: #7a8491;
-        white-space: normal !important;
-    }
-
-    .booking-empty i {
-        display: block;
-        font-size: 35px;
-        color: #b49a65;
-        margin-bottom: 10px;
-    }
-
-    .booking-pagination {
-        padding: 20px 24px;
-        overflow-x: auto;
-    }
-
-    .booking-pagination nav {
-        display: flex;
-        justify-content: flex-end;
-    }
-
-    .booking-pagination .page-link {
-        color: #17324d;
-    }
-
-    .booking-pagination .active .page-link {
-        background: #17324d;
-        border-color: #17324d;
-        color: white;
-    }
-
-    @media (max-width: 576px) {
-        .booking-data-header {
-            padding: 18px;
+    <style>
+        .booking-summary-card {
+            background: white;
+            border: 1px solid #e7e9ed;
+            border-radius: 12px;
+            padding: 20px;
+            height: 100%;
+            box-shadow: 0 3px 12px rgba(23, 50, 77, .03);
         }
-    }
-</style>
+
+        .booking-summary-label {
+            color: #7a8491;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .booking-summary-value {
+            color: #17324d;
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .booking-summary-icon {
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f4efe4;
+            color: #b49a65;
+            border-radius: 10px;
+            font-size: 21px;
+        }
+
+        .booking-data-card {
+            margin-top: 25px;
+            background: white;
+            border: 1px solid #e7e9ed;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 3px 12px rgba(23, 50, 77, .03);
+        }
+
+        .booking-data-header {
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-bottom: 1px solid #e7e9ed;
+        }
+
+        .booking-data-header h5 {
+            font-size: 17px;
+            font-weight: 700;
+            color: #17324d;
+            margin: 0;
+        }
+
+        .booking-record-count {
+            color: #927640;
+            background: #f7f2e8;
+            border-radius: 20px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .booking-table {
+            margin: 0;
+            vertical-align: middle;
+        }
+
+        .booking-table thead th {
+            background: #f8f9fb;
+            color: #647084;
+            font-size: 11px;
+            letter-spacing: .4px;
+            font-weight: 700;
+            padding: 15px;
+            white-space: nowrap;
+            border-bottom: 1px solid #e7e9ed;
+        }
+
+        .booking-table tbody td {
+            padding: 15px;
+            font-size: 13px;
+            white-space: nowrap;
+            border-color: #eef0f3;
+        }
+
+        .booking-table tbody tr:hover td {
+            background: #fcfaf5;
+        }
+
+        .booking-code {
+            color: #17324d;
+            font-weight: 700;
+        }
+
+        .booking-guest-name {
+            color: #344054;
+            font-weight: 600;
+        }
+
+        .booking-amount {
+            color: #17324d;
+            font-weight: 700;
+        }
+
+        .booking-status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            background: #f4efe4;
+            color: #927640;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .booking-detail-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: #17324d;
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 12px;
+            transition: .2s;
+        }
+
+        .booking-detail-btn:hover {
+            background: #b49a65;
+            color: white;
+        }
+
+        .booking-empty {
+            text-align: center;
+            padding: 45px 20px !important;
+            color: #7a8491;
+            white-space: normal !important;
+        }
+
+        .booking-empty i {
+            display: block;
+            font-size: 35px;
+            color: #b49a65;
+            margin-bottom: 10px;
+        }
+
+        .booking-pagination {
+            padding: 20px 24px;
+            overflow-x: auto;
+        }
+
+        .booking-pagination nav {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .booking-pagination .page-link {
+            color: #17324d;
+        }
+
+        .booking-pagination .active .page-link {
+            background: #17324d;
+            border-color: #17324d;
+            color: white;
+        }
+
+        @media (max-width: 576px) {
+            .booking-data-header {
+                padding: 18px;
+            }
+        }
+    </style>
 @endpush
 
 @section('content')
@@ -369,30 +363,33 @@
                                 <span class="booking-amount">
                                     {{ number_format($dat->total_amount, 0, ',', '.') }} VNĐ
                                 </span>
+
+                                @if ($dat->coupon_code)
+                                    <div class="small text-success mt-1">
+                                        {{ $dat->coupon_code }}
+                                        (-{{ number_format($dat->discount_amount, 0, ',', '.') }} đ)
+                                    </div>
+                                @endif
                             </td>
 
                             <td>
                                 <div class="d-flex flex-column gap-2 align-items-start">
 
                                     <a href="{{ route('receptionist.bookings.show', $dat->id) }}"
-                                       class="booking-detail-btn">
+                                        class="booking-detail-btn">
                                         <i class="bi bi-eye"></i>
                                         Chi tiết
                                     </a>
 
-                                   @if ($dat->status == 'pending')
+                                    @if ($dat->status == 'pending')
                                         <div class="d-flex gap-2">
-                                            <form action="{{ route('receptionist.bookings.confirm', $dat->id) }}"
-                                                method="POST"
-                                                onsubmit="return confirm('Bạn có chắc chắn muốn xác nhận đơn này?');">
+                                            <a href="{{ route('receptionist.bookings.show', $dat->id) }}"
+                                                class="btn btn-success btn-sm">
 
-                                                @csrf
+                                                <i class="bi bi-door-open me-1"></i>
+                                                Phân phòng
 
-                                                <button type="submit" class="btn btn-success btn-sm">
-                                                    <i class="bi bi-check-circle me-1"></i>
-                                                    Xác nhận
-                                                </button>
-                                            </form>
+                                            </a>
 
                                             <form action="{{ route('receptionist.bookings.cancel', $dat->id) }}"
                                                 method="POST"
@@ -406,7 +403,6 @@
                                                 </button>
                                             </form>
                                         </div>
-
                                     @elseif ($dat->status == 'confirmed')
                                         <div class="d-flex gap-2 align-items-center">
                                             <span class="badge text-bg-success">
@@ -426,7 +422,6 @@
                                                 </button>
                                             </form>
                                         </div>
-
                                     @elseif ($dat->status == 'cancelled')
                                         <span class="badge text-bg-danger">
                                             <i class="bi bi-x-circle me-1"></i>

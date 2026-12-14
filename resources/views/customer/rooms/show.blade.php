@@ -59,10 +59,10 @@
                     <span><i class="bi bi-lamp"></i>{{ $roomType->bed_type }}</span>
                 </div>
 
-                @if ($roomType->rooms->isNotEmpty())
+              @if ($availableCount > 0)
                 <div class="room-detail__availability">
                     <i class="bi bi-check-circle-fill"></i>
-                    <span>Còn <strong>{{ $roomType->rooms->count() }} phòng</strong> phù hợp với ngày bạn chọn.</span>
+                    <span>Còn <strong>{{ $availableCount }} phòng</strong> phù hợp với ngày bạn chọn.</span>
                 </div>
                 <a href="{{ auth()->check() ? route('customer.bookings.create', ['room_type_id' => $roomType->id, 'checkin' => $checkin, 'checkout' => $checkout, 'adults' => request('adults', 2), 'children' => request('children', 0)]) : url('/login') }}" class="btn btn-brand btn-lg room-detail__action">
                     Đặt phòng ngay <i class="bi bi-arrow-right"></i>

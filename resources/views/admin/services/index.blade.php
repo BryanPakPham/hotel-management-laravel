@@ -28,6 +28,13 @@
             </div>
         @endif
 
+        @if (session('error'))
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        @endif
+
         {{-- Bảng dịch vụ --}}
         <div class="card border-0 shadow-sm">
             <div class="card-body p-0">
@@ -120,7 +127,7 @@
             {{-- Phân trang --}}
             @if ($services->hasPages())
                 <div class="card-footer bg-white">
-                    {{ $services->links() }}
+                    {{ $services->links('pagination::bootstrap-5') }}
                 </div>
             @endif
         </div>

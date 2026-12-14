@@ -28,6 +28,9 @@ class Booking extends Model
         'deposit_amount',
         'cancel_reason',
         'cancelled_at',
+        'coupon_id',
+        'coupon_code',
+        'discount_amount',
     ];
 
     protected function casts(): array
@@ -40,6 +43,7 @@ class Booking extends Model
             'num_children' => 'integer',
             'total_amount' => 'decimal:2',
             'deposit_amount' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
         ];
     }
 
@@ -61,5 +65,10 @@ class Booking extends Model
     public function invoice(): HasOne
     {
         return $this->hasOne(Invoice::class, 'booking_id');
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class, 'coupon_id');
     }
 }

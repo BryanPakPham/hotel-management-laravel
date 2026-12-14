@@ -58,6 +58,41 @@
                     </div>
                 </div>
 
+                @if ($booking->coupon_code)
+                    <div class="alert alert-success mt-3">
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Tiền phòng ban đầu</span>
+
+                            <strong>
+                                {{ number_format($booking->total_amount + $booking->discount_amount, 0, ',', '.') }}
+                                đ
+                            </strong>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>
+                                Mã giảm giá: {{ $booking->coupon_code }}
+                            </span>
+
+                            <strong class="text-success">
+                                -{{ number_format($booking->discount_amount, 0, ',', '.') }} đ
+                            </strong>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between">
+                            <strong>Tiền phòng sau giảm giá</strong>
+
+                            <strong>
+                                {{ number_format($booking->total_amount, 0, ',', '.') }} đ
+                            </strong>
+                        </div>
+
+                    </div>
+                @endif
+
                 <h2>Phòng đã đặt</h2>
 
                 @foreach ($booking->bookingRooms as $bookingRoom)
@@ -65,7 +100,11 @@
                         <div>
                             <strong>{{ optional($bookingRoom->roomType)->name }}</strong>
                             <span>
-                                Phòng {{ optional($bookingRoom->room)->room_number ?: 'Chưa phân số' }}
+                                @if ($bookingRoom->room && in_array($booking->status, ['confirmed', 'checked_in', 'checked_out']))
+                                    Số phòng: {{ $bookingRoom->room->room_number }}
+                                @else
+                                    Phòng sẽ được bố trí sau khi xác nhận đặt phòng.
+                                @endif
                             </span>
                         </div>
                         <strong>
@@ -80,12 +119,10 @@
                         Về danh sách đặt phòng
                     </a>
 
-                    @if (in_array($booking->status, ['pending', 'confirmed'], true) && $booking->check_in_date->toDateString() >= \Illuminate\Support\Carbon::today()->toDateString())
-                        <form
-                            method="POST"
-                            action="{{ route('customer.bookings.cancel', $booking) }}"
-                            onsubmit="return confirm('Bạn có chắc muốn hủy đặt phòng {{ $booking->booking_code }} không?')"
-                        >
+                    @if (in_array($booking->status, ['pending', 'confirmed'], true) &&
+                            $booking->check_in_date->toDateString() >= \Illuminate\Support\Carbon::today()->toDateString())
+                        <form method="POST" action="{{ route('customer.bookings.cancel', $booking) }}"
+                            onsubmit="return confirm('Bạn có chắc muốn hủy đặt phòng {{ $booking->booking_code }} không?')">
                             @csrf
                             @method('PATCH')
                             <button class="btn btn-outline-danger" type="submit">

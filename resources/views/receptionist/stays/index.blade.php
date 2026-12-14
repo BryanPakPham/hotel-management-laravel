@@ -494,17 +494,28 @@
 
                             <td>
                                 @if($item->stay_id == null)
-                                    <button type="button"
-                                        class="btn btn-stay btn-check-in"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#checkInModal"
-                                        data-booking-room-id="{{ $item->booking_room_id }}"
-                                        data-guest-name="{{ $item->guest_name }}"
-                                        data-room-type="{{ $item->room_type_name }}">
+                                    @if(!$item->room_id)
+                                        <span class="text-danger small">Chưa phân phòng</span>
+                                    @elseif(today()->toDateString() < $item->check_in_date)
+                                        <span class="text-muted small">Chưa đến ngày nhận phòng</span>
+                                    @elseif(today()->toDateString() >= $item->check_out_date)
+                                        <span class="text-danger small">Đã qua thời gian lưu trú</span>
+                                    @elseif($item->room_status !== 'available')
+                                        <span class="text-danger small">Phòng chưa sẵn sàng</span>
+                                    @else
+                                        <button type="button"
+                                            class="btn btn-stay btn-check-in"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#checkInModal"
+                                            data-check-in-url="{{ route('receptionist.stays.checkIn', $item->booking_room_id) }}"
+                                            data-guest-name="{{ $item->guest_name }}"
+                                            data-room-type="{{ $item->room_type_name }}"
+                                            data-room-number="{{ $item->room_number }}">
 
-                                        <i class="bi bi-box-arrow-in-right"></i>
-                                        Nhận phòng
-                                    </button>
+                                            <i class="bi bi-box-arrow-in-right"></i>
+                                            Nhận phòng
+                                        </button>
+                                    @endif
 
                                 @elseif($item->actual_check_out == null)
                                     <form method="POST"
@@ -566,7 +577,7 @@
 
                     <div class="modal-body">
                         <p class="text-muted small mb-4">
-                            Vui lòng kiểm tra thông tin và chọn phòng phù hợp.
+                            Vui lòng kiểm tra thông tin và xác nhận nhận phòng đã được phân.
                         </p>
 
                         <div class="mb-3">
@@ -582,27 +593,14 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="room_id" class="form-label">
-                                Chọn phòng trống <span class="text-danger">*</span>
+                            <label for="checkInRoomNumber" class="form-label">
+                                Số phòng đã phân
                             </label>
-
-                            <select name="room_id" id="room_id"
-                                class="form-select" required>
-                                <option value="">-- Chọn phòng --</option>
-
-                                @foreach($phongTrong as $phong)
-                                    <option value="{{ $phong->id }}"
-                                        data-room-type-id="{{ $phong->room_type_id }}">
-                                        Phòng {{ $phong->room_number }}
-                                    </option>
-                                @endforeach
-                            </select>
-
-                            @if($phongTrong->isEmpty())
-                                <div class="form-text text-danger">
-                                    Hiện không có phòng trống.
-                                </div>
-                            @endif
+                            <input type="text" id="checkInRoomNumber"
+                                class="form-control" readonly>
+                            <div class="form-text">
+                                Phòng đã được phân khi xác nhận đơn đặt phòng.
+                            </div>
                         </div>
                     </div>
 
@@ -612,8 +610,7 @@
                             Hủy
                         </button>
 
-                        <button type="submit" class="btn btn-stay btn-check-in"
-                            {{ $phongTrong->isEmpty() ? 'disabled' : '' }}>
+                        <button type="submit" class="btn btn-stay btn-check-in">
                             <i class="bi bi-check-circle"></i>
                             Xác nhận nhận phòng
                         </button>
@@ -642,15 +639,12 @@
     checkInModal.addEventListener('show.bs.modal', function (event) {
         var nut = event.relatedTarget;
 
-        var bookingRoomId = nut.getAttribute('data-booking-room-id');
-        var guestName = nut.getAttribute('data-guest-name');
-        var roomType = nut.getAttribute('data-room-type');
+        if (!nut) return;
 
-        document.getElementById('checkInGuest').value = guestName;
-        document.getElementById('checkInRoomType').value = roomType;
-
-        document.getElementById('checkInForm').action =
-            '/receptionist/stays/' + bookingRoomId + '/check-in';
+        document.getElementById('checkInGuest').value = nut.getAttribute('data-guest-name');
+        document.getElementById('checkInRoomType').value = nut.getAttribute('data-room-type');
+        document.getElementById('checkInRoomNumber').value = nut.getAttribute('data-room-number');
+        document.getElementById('checkInForm').action = nut.getAttribute('data-check-in-url');
     });
 </script>
 @endsection

@@ -122,6 +122,11 @@
                     class="{{ request()->routeIs('admin.services.*') ? 'active' : '' }}">
                     Quản lý dịch vụ
                 </a>
+
+                <a href="{{ route('admin.coupons.index') }}"
+                    class="{{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}">
+                    Quản lý mã giảm giá
+                </a>
                 <hr>
 
                 <form action="{{ route('logout') }}" method="POST">

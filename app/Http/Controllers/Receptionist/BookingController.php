@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Receptionist;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\RoomAvailabilityService;
+use Illuminate\Validation\ValidationException;
+use App\Services\RoomAssignmentService;
 
 class BookingController extends Controller
 {
@@ -23,6 +26,9 @@ class BookingController extends Controller
                 'bookings.num_children',
                 'bookings.status',
                 'bookings.total_amount',
+                'bookings.coupon_id',
+                'bookings.coupon_code',
+                'bookings.discount_amount',
                 'users.name as tenTaiKhoan'
             )
             ->orderByDesc('bookings.created_at')
@@ -50,6 +56,9 @@ class BookingController extends Controller
                 'bookings.num_children',
                 'bookings.status',
                 'bookings.total_amount',
+                'bookings.coupon_id',
+                'bookings.coupon_code',
+                'bookings.discount_amount',
                 'users.name as tenTaiKhoan'
             )
             ->where('bookings.id', $id)
@@ -82,6 +91,8 @@ class BookingController extends Controller
             ->where('booking_rooms.booking_id', $dat->id)
             ->select(
                 'booking_rooms.id as booking_room_id',
+                'booking_rooms.room_type_id',
+                'booking_rooms.room_id',
                 'booking_rooms.price_per_night',
                 'room_types.name as room_type_name',
                 'rooms.room_number',
@@ -92,6 +103,21 @@ class BookingController extends Controller
             ->orderBy('booking_rooms.id')
             ->get();
 
+        // Lấy danh sách phòng phù hợp với từng loại phòng đã đặt
+        if ($dat->status === 'pending') {
+
+            $availability = app(RoomAvailabilityService::class);
+
+            foreach ($cacPhong as $phong) {
+
+                $phong->available_rooms = $availability->availableRooms(
+                    $phong->room_type_id,
+                    $dat->check_in_date,
+                    $dat->check_out_date,
+                    $phong->booking_room_id
+                );
+            }
+        }
         return view(
             'receptionist.bookings.show',
             compact('dat', 'cacPhong')
@@ -99,37 +125,20 @@ class BookingController extends Controller
     }
 
     // Xac nhan don dat phong
-    public function confirm($id)
+    public function confirm(Request $request, $id)
     {
-        $dat = DB::table('bookings')
-            ->where('id', $id)
-            ->first();
-
-        if (!$dat) {
-            abort(404, 'Không tìm thấy đơn đặt phòng.');
-        }
-
-        if ($dat->status != 'pending') {
-            return back()->with(
-                'error',
-                'Chỉ có đơn đang chờ xác nhận mới được xác nhận.'
-            );
-        }
-
-        DB::table('bookings')
-            ->where('id', $id)
-            ->where('status', 'pending')
-            ->update([
-                'status' => 'confirmed',
-                'updated_at' => now()
-            ]);
-
-        return back()->with(
-            'success',
-            'Xác nhận đơn đặt phòng thành công.'
+        app(RoomAssignmentService::class)->confirm(
+            $id,
+            $request->input('room_ids')
         );
-    }
 
+        return redirect()
+            ->route('receptionist.bookings.show', $id)
+            ->with(
+                'success',
+                'Phân phòng và xác nhận đặt phòng thành công.'
+            );
+    }
     // Huy don dat phong
     public function cancel($id)
     {

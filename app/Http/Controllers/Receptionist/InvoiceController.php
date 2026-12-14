@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Receptionist;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\CouponService;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 
 class InvoiceController extends Controller
@@ -54,7 +56,10 @@ class InvoiceController extends Controller
                 'bookings.id',
                 'bookings.booking_code',
                 'bookings.guest_name',
-                'bookings.guest_phone'
+                'bookings.guest_phone',
+                'bookings.coupon_id',
+                'bookings.coupon_code',
+                'bookings.discount_amount'
             )
             ->orderByDesc('bookings.id')
             ->get();
@@ -76,6 +81,7 @@ class InvoiceController extends Controller
                 'integer',
                 'exists:bookings,id',
             ],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
         ]);
 
         $nhanVienId = auth()->id();
@@ -188,7 +194,41 @@ class InvoiceController extends Controller
 
                 $roomCharge = round($roomCharge, 2);
                 $serviceCharge = round((float) $serviceCharge, 2);
-                $discount = 0;
+                $enteredCode = strtoupper(
+                    trim($request->input('coupon_code') ?? '')
+                );
+
+                // Kế thừa mã giảm giá đã áp dụng khi đặt phòng.
+                if ($booking->coupon_id || $booking->coupon_code) {
+                    if (
+                        $enteredCode !== '' &&
+                        $enteredCode !== $booking->coupon_code
+                    ) {
+                        throw ValidationException::withMessages([
+                            'coupon_code' => 'Khách hàng đã sử dụng mã giảm giá '
+                                . $booking->coupon_code
+                                . '. Không thể áp dụng thêm mã khác.',
+                        ]);
+                    }
+
+                    $couponId = $booking->coupon_id;
+                    $couponCode = $booking->coupon_code;
+                    $discount = round(
+                        max(0, min((float) $booking->discount_amount, $roomCharge)),
+                        2
+                    );
+                } else {
+                    // Lễ tân có thể nhập mã nếu khách chưa sử dụng mã.
+                    $coupon = app(CouponService::class)->calculate(
+                        $enteredCode,
+                        $roomCharge
+                    );
+
+                    $couponId = $coupon['coupon_id'];
+                    $couponCode = $coupon['coupon_code'];
+                    $discount = $coupon['discount_amount'];
+                }
+
                 $tax = 0;
 
                 $totalAmount = max(
@@ -215,10 +255,12 @@ class InvoiceController extends Controller
                     'issued_by' => $nhanVienId,
                     'room_charge' => $roomCharge,
                     'service_charge' => $serviceCharge,
+                    'coupon_id' => $couponId,
+                    'coupon_code' => $couponCode,
                     'discount' => $discount,
                     'tax' => $tax,
                     'total_amount' => $totalAmount,
-                    'status' => 'unpaid',
+                    'status' => $totalAmount == 0 ? 'paid' : 'unpaid',
                     'issued_at' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
@@ -228,12 +270,14 @@ class InvoiceController extends Controller
             return redirect()
                 ->route('receptionist.invoices.show', $invoiceId)
                 ->with('success', 'Lập hóa đơn thành công.');
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
         } catch (\Throwable $e) {
             report($e);
 
-            return back()->with(
+            return back()->withInput()->with(
                 'error',
-                $e instanceof \RuntimeException
+                get_class($e) === \RuntimeException::class
                     ? $e->getMessage()
                     : 'Không thể lập hóa đơn. Vui lòng kiểm tra dữ liệu.'
             );

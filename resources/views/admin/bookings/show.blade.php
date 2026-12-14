@@ -1,4 +1,3 @@
-
 @extends('layouts.admin')
 
 @section('title', 'Chi tiết đặt phòng')
@@ -10,16 +9,14 @@
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"
-                    aria-label="Đóng"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
     @endif
 
     @if (session('error'))
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"
-                    aria-label="Đóng"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
     @endif
 
@@ -42,8 +39,7 @@
             </p>
         </div>
 
-        <a href="{{ route('admin.bookings.index') }}"
-           class="btn btn-outline-secondary">
+        <a href="{{ route('admin.bookings.index') }}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-1"></i>
             Quay lại
         </a>
@@ -76,37 +72,37 @@
                             <span class="badge bg-warning-subtle text-warning-emphasis">
                                 Chờ xác nhận
                             </span>
-                            @break
+                        @break
 
                         @case('confirmed')
                             <span class="badge bg-success-subtle text-success">
                                 Đã xác nhận
                             </span>
-                            @break
+                        @break
 
                         @case('checked_in')
                             <span class="badge bg-primary-subtle text-primary">
                                 Đang lưu trú
                             </span>
-                            @break
+                        @break
 
                         @case('checked_out')
                             <span class="badge bg-secondary-subtle text-secondary">
                                 Đã trả phòng
                             </span>
-                            @break
+                        @break
 
                         @case('cancelled')
                             <span class="badge bg-danger-subtle text-danger">
                                 Đã hủy
                             </span>
-                            @break
+                        @break
 
                         @case('no_show')
                             <span class="badge bg-dark-subtle text-dark">
                                 Không đến
                             </span>
-                            @break
+                        @break
 
                         @default
                             <span class="badge bg-secondary">
@@ -119,24 +115,88 @@
                         <div class="d-flex flex-wrap gap-2 mt-3">
 
                             @if ($booking->status === 'pending')
-                                <form
-                                    action="{{ route('admin.bookings.confirm', $booking->id) }}"
-                                    method="POST"
-                                    onsubmit="return confirm('Bạn có chắc chắn muốn xác nhận đơn đặt phòng này?')">
+
+                                <form action="{{ route('admin.bookings.confirm', $booking->id) }}" method="POST"
+                                    class="w-100"
+                                    onsubmit="return confirm('Bạn có chắc muốn phân phòng và xác nhận đơn?')">
+
                                     @csrf
                                     @method('PATCH')
 
-                                    <button type="submit" class="btn btn-success btn-sm">
-                                        <i class="bi bi-check-circle me-1"></i>
-                                        Xác nhận đặt phòng
-                                    </button>
+                                    <div class="card border bg-light mb-3">
+
+                                        <div class="card-body">
+
+                                            <h6 class="fw-bold mb-3">
+                                                Phân phòng cho khách
+                                            </h6>
+
+                                            @forelse ($bookingRooms as $bookingRoom)
+                                                <div class="mb-3">
+
+                                                    <label class="form-label fw-semibold">
+
+                                                        {{ $bookingRoom->room_type_name }}
+
+                                                    </label>
+
+                                                    <select name="room_ids[{{ $bookingRoom->id }}]" class="form-select"
+                                                        required>
+
+                                                        <option value="">
+                                                            -- Chọn phòng phù hợp --
+                                                        </option>
+
+                                                        @foreach ($bookingRoom->available_rooms as $room)
+                                                            <option value="{{ $room->id }}"
+                                                                @selected(old('room_ids.' . $bookingRoom->id, $bookingRoom->room_id) == $room->id)>
+
+                                                                Phòng {{ $room->room_number }}
+                                                                - Tầng {{ $room->floor }}
+
+                                                            </option>
+                                                        @endforeach
+
+                                                    </select>
+
+                                                    @if ($bookingRoom->available_rooms->isEmpty())
+                                                        <small class="text-danger">
+                                                            Không còn phòng phù hợp.
+                                                        </small>
+                                                    @else
+                                                        <small class="text-success">
+
+                                                            Có {{ $bookingRoom->available_rooms->count() }}
+                                                            phòng phù hợp.
+
+                                                        </small>
+                                                    @endif
+
+                                                </div>
+
+                                            @empty
+
+                                                <div class="alert alert-warning">
+                                                    Đơn chưa có thông tin loại phòng.
+                                                </div>
+                                            @endforelse
+
+                                            <button type="submit" class="btn btn-success" @disabled($bookingRooms->isEmpty() || $bookingRooms->contains(fn($item) => $item->available_rooms->isEmpty()))>
+
+                                                <i class="bi bi-check-circle me-1"></i>
+                                                Phân phòng và xác nhận
+
+                                            </button>
+
+                                        </div>
+                                    </div>
+
                                 </form>
+
                             @endif
 
-                            <button type="button"
-                                    class="btn btn-danger btn-sm"
-                                    data-bs-toggle="collapse"
-                                    data-bs-target="#cancelBookingForm">
+                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="collapse"
+                                data-bs-target="#cancelBookingForm">
                                 <i class="bi bi-x-circle me-1"></i>
                                 Hủy đặt phòng
                             </button>
@@ -226,9 +286,38 @@
                     </div>
                 </div>
 
+                @if ($booking->coupon_code)
+                    <div class="col-md-6">
+                        <div class="text-secondary small mb-1">
+                            Tiền phòng ban đầu
+                        </div>
+                        <div class="fw-semibold">
+                            {{ number_format($booking->total_amount + $booking->discount_amount, 0, ',', '.') }} đ
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="text-secondary small mb-1">
+                            Mã giảm giá
+                        </div>
+                        <span class="badge bg-success">
+                            {{ $booking->coupon_code }}
+                        </span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="text-secondary small mb-1">
+                            Số tiền giảm giá
+                        </div>
+                        <div class="fw-semibold text-success">
+                            -{{ number_format($booking->discount_amount, 0, ',', '.') }} đ
+                        </div>
+                    </div>
+                @endif
+
                 <div class="col-md-6">
                     <div class="text-secondary small mb-1">
-                        Tổng tiền
+                        Tiền phòng dự kiến sau giảm giá
                     </div>
                     <div class="fs-5 fw-bold" style="color: #12304A;">
                         {{ number_format($booking->total_amount, 0, ',', '.') }} đ
@@ -273,9 +362,7 @@
                         Vui lòng nhập lý do hủy trước khi xác nhận.
                     </p>
 
-                    <form
-                        action="{{ route('admin.bookings.cancel', $booking->id) }}"
-                        method="POST"
+                    <form action="{{ route('admin.bookings.cancel', $booking->id) }}" method="POST"
                         onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn đặt phòng này?')">
                         @csrf
                         @method('PATCH')
@@ -285,14 +372,8 @@
                                 Lý do hủy <span class="text-danger">*</span>
                             </label>
 
-                            <textarea
-                                name="cancel_reason"
-                                id="cancel_reason"
-                                class="form-control @error('cancel_reason') is-invalid @enderror"
-                                rows="3"
-                                maxlength="1000"
-                                required
-                                placeholder="Nhập lý do hủy đặt phòng...">{{ old('cancel_reason') }}</textarea>
+                            <textarea name="cancel_reason" id="cancel_reason" class="form-control @error('cancel_reason') is-invalid @enderror"
+                                rows="3" maxlength="1000" required placeholder="Nhập lý do hủy đặt phòng...">{{ old('cancel_reason') }}</textarea>
 
                             @error('cancel_reason')
                                 <div class="invalid-feedback">
@@ -349,8 +430,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4"
-                                    class="text-center text-secondary py-4">
+                                <td colspan="4" class="text-center text-secondary py-4">
                                     Đơn đặt phòng chưa có thông tin phòng.
                                 </td>
                             </tr>
