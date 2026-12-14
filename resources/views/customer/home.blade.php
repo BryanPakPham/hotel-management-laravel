@@ -14,7 +14,7 @@
                 <article class="room-card">
                     <a href="{{ route('rooms.show', $roomType) }}" class="room-card__image">
                         @if ($image)
-                            <img src="{{ asset('storage/' . $image->path) }}" alt="{{ $roomType->name }}">
+                            <img src="{{ $image->url }}" alt="{{ $roomType->name }}">
                         @else
                             <div class="room-card__placeholder"><i class="bi bi-building"></i></div>
                         @endif

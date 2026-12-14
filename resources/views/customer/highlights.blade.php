@@ -13,7 +13,7 @@
             <section class="featured-stay" data-reveal>
                 <div class="featured-stay__image">
                     @if ($featuredRoomType->images->first())
-                        <img src="{{ asset('storage/' . $featuredRoomType->images->first()->path) }}" alt="{{ $featuredRoomType->name }}">
+                        <img src="{{ $featuredRoomType->images->first()->url }}" alt="{{ $featuredRoomType->name }}">
                     @else
                         <div class="room-card__placeholder"><i class="bi bi-building"></i></div>
                     @endif

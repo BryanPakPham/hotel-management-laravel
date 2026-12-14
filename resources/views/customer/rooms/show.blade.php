@@ -12,9 +12,9 @@
                 <div class="room-detail__gallery-grid">
                     @for ($imageIndex = 0; $imageIndex < 4; $imageIndex++)
                         @php($image=$roomType->images->get($imageIndex))
-                        <button type="button" class="room-detail__gallery-item {{ $imageIndex === 0 ? 'room-detail__gallery-item--large' : '' }}" data-room-image="{{ $image ? asset('storage/' . $image->path) : '' }}" data-room-index="{{ $image ? $imageIndex : '' }}" aria-label="Xem ảnh {{ $imageIndex + 1 }}">
+                        <button type="button" class="room-detail__gallery-item {{ $imageIndex === 0 ? 'room-detail__gallery-item--large' : '' }}" data-room-image="{{ $image ? $image->url : '' }}" data-room-index="{{ $image ? $imageIndex : '' }}" aria-label="Xem ảnh {{ $imageIndex + 1 }}">
                             @if ($image)
-                            <img src="{{ asset('storage/' . $image->path) }}" alt="{{ $roomType->name }} - ảnh {{ $imageIndex + 1 }}">
+                            <img src="{{ $image->url }}" alt="{{ $roomType->name }} - ảnh {{ $imageIndex + 1 }}">
                             @else
                             <span class="room-card__placeholder"><i class="bi bi-building"></i></span>
                             @endif
@@ -27,8 +27,8 @@
                 @if ($roomType->images->isNotEmpty())
                 <div class="room-detail__thumbnails" aria-label="Thư viện ảnh {{ $roomType->name }}">
                     @foreach ($roomType->images as $image)
-                    <button type="button" class="room-detail__thumbnail {{ $loop->first ? 'is-active' : '' }}" data-room-image="{{ asset('storage/' . $image->path) }}" data-room-index="{{ $loop->index }}" aria-label="Xem ảnh {{ $loop->iteration }}">
-                        <img src="{{ asset('storage/' . $image->path) }}" alt="{{ $roomType->name }} - ảnh {{ $loop->iteration }}">
+                    <button type="button" class="room-detail__thumbnail {{ $loop->first ? 'is-active' : '' }}" data-room-image="{{ $image->url }}" data-room-index="{{ $loop->index }}" aria-label="Xem ảnh {{ $loop->iteration }}">
+                        <img src="{{ $image->url }}" alt="{{ $roomType->name }} - ảnh {{ $loop->iteration }}">
                     </button>
                     @endforeach
                 </div>
@@ -39,7 +39,7 @@
                 <button type="button" class="room-lightbox__close" id="roomLightboxClose" aria-label="Đóng thư viện ảnh"><i class="bi bi-x-lg"></i></button>
                 <button type="button" class="room-lightbox__arrow room-lightbox__arrow--prev" id="roomLightboxPrev" aria-label="Ảnh trước"><i class="bi bi-chevron-left"></i></button>
                 <div class="room-lightbox__content">
-                    <img id="roomLightboxImage" src="{{ asset('storage/' . $roomType->images->first()->path) }}" alt="{{ $roomType->name }}">
+                    <img id="roomLightboxImage" src="{{ $roomType->images->first()->url }}" alt="{{ $roomType->name }}">
                     <span class="room-lightbox__counter" id="roomLightboxCounter">1 / {{ $roomType->images->count() }}</span>
                 </div>
                 <button type="button" class="room-lightbox__arrow room-lightbox__arrow--next" id="roomLightboxNext" aria-label="Ảnh tiếp theo"><i class="bi bi-chevron-right"></i></button>

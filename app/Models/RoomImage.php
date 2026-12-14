@@ -29,4 +29,15 @@ class RoomImage extends Model
     {
         return $this->belongsTo(RoomType::class, 'room_type_id');
     }
+
+    public function getUrlAttribute(): string
+    {
+        $path = ltrim($this->path, '/');
+
+        if (is_file(public_path($path))) {
+            return asset($path);
+        }
+
+        return asset('storage/'.$path);
+    }
 }
