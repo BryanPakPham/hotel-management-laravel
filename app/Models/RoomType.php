@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property string $slug
+ * @property int $available_rooms_count
+ * @property int $bookings_count
  */
 class RoomType extends Model
 {

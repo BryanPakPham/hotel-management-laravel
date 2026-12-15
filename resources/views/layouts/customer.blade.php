@@ -274,7 +274,7 @@
                 <!-- Video 1 -->
                 <div class="video-slide is-active" data-video-index="0">
 
-                    <video class="hotel-video" controls playsinline autoplay loop muted preload="metadata">
+                    <video class="hotel-video" controls playsinline autoplay muted preload="metadata">
                         <source src="{{ asset('assets/videos/introduce.mp4') }}" type="video/mp4">
                         Trình duyệt của bạn không hỗ trợ video.
                     </video>
@@ -289,7 +289,7 @@
                 <!-- Video 2 -->
                 <div class="video-slide" data-video-index="1" hidden>
 
-                    <video class="hotel-video" controls playsinline autoplay loop muted preload="metadata">
+                    <video class="hotel-video" controls playsinline autoplay muted preload="metadata">
                         <source src="{{ asset('assets/videos/introduce2.mp4') }}" type="video/mp4">
                         Trình duyệt của bạn không hỗ trợ video.
                     </video>
@@ -304,7 +304,7 @@
                 <!-- Video 3 -->
                 <div class="video-slide" data-video-index="2" hidden>
 
-                    <video class="hotel-video" controls autoplay loop muted playsinline preload="metadata">
+                    <video class="hotel-video" controls autoplay muted playsinline preload="metadata">
                         <source src="{{ asset('assets/videos/introduce3.mp4') }}" type="video/mp4">
                         Trình duyệt của bạn không hỗ trợ video.
                     </video>

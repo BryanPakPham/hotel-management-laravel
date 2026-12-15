@@ -317,18 +317,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
         slides.forEach(function (slide, slideIndex) {
             const video = slide.querySelector(".hotel-video");
-
-            // Dừng video cũ trước khi chuyển.
-            if (video) {
-                video.pause();
-            }
-
             const isActive = slideIndex === currentVideoIndex;
 
             slide.hidden = !isActive;
             slide.classList.toggle("is-active", isActive);
 
             updateVideoPlaceholder(slide);
+
+            if (!video) {
+                return;
+            }
+
+            if (isActive && hasVideoSource(video)) {
+                video.muted = true;
+                video.currentTime = 0;
+                const playPromise = video.play();
+                if (playPromise && typeof playPromise.catch === "function") {
+                    playPromise.catch(function () {});
+                }
+            } else {
+                video.pause();
+            }
         });
 
         dots.forEach(function (dot, dotIndex) {
@@ -362,6 +371,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (Number.isInteger(targetIndex)) {
                 showVideo(targetIndex);
+            }
+        });
+    });
+
+    slides.forEach(function (slide, slideIndex) {
+        const video = slide.querySelector(".hotel-video");
+        if (!video) {
+            return;
+        }
+
+        video.addEventListener("ended", function () {
+            if (slideIndex === currentVideoIndex) {
+                showVideo(currentVideoIndex + 1);
             }
         });
     });

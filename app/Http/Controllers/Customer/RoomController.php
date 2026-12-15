@@ -47,7 +47,7 @@ class RoomController extends Controller
 
         // Tính số lượng phòng thực tế còn có thể đặt
         foreach ($roomTypes as $roomType) {
-
+            /** @var RoomType $roomType */
             $roomType->available_rooms_count = $availability
                 ->availableCount(
                     $roomType->id,
