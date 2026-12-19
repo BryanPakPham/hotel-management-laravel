@@ -274,10 +274,10 @@
                 </div>
 
                 {{-- Thông tin và phân trang --}}
-                <div class="d-flex justify-content-between align-items-center mt-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
 
                     <div class="text-secondary small">
-                        @if ($bookings->total() > 0)
+                        @if ($bookings->count() > 0)
                             Hiển thị {{ $bookings->firstItem() }}
                             - {{ $bookings->lastItem() }}
                             trong tổng số {{ $bookings->total() }} đơn
@@ -286,8 +286,8 @@
                         @endif
                     </div>
 
-                    <div class="ms-auto">
-                        {{ $bookings->links('pagination::bootstrap-5') }}
+                    <div>
+                        {{ $bookings->onEachSide(1)->links('pagination::bootstrap-5') }}
                     </div>
 
                 </div>

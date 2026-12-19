@@ -454,8 +454,8 @@
 
         {{-- Phân trang --}}
         @if (method_exists($datPhong, 'links'))
-            <div class="booking-pagination">
-                {{ $datPhong->links() }}
+            <div class="d-flex justify-content-center mt-4">
+                {{ $datPhong->links('pagination::bootstrap-5') }}
             </div>
         @endif
 
