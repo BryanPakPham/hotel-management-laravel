@@ -69,7 +69,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => 'nullable|string|max:20',
-            'id_number' => 'nullable|string|max:30',
+            'id_number' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
             'password' => 'required|string|min:8|confirmed',
         ], [
@@ -153,7 +153,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $id,
             'phone' => 'nullable|string|max:20',
-            'id_number' => 'nullable|string|max:30',
+            'id_number' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
             'is_active' => 'required|boolean',
         ], [

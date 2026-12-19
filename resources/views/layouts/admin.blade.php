@@ -113,6 +113,9 @@
                     Quản lý khách hàng
                 </a>
 
+                <a href="{{ route('admin.staff.index') }}" class="{{ request()->routeIs('admin.staff.*') ? 'active' : '' }}">
+                    Quản lý nhân viên
+                </a>
                 <a href="{{ route('admin.amenities.index') }}"
                     class="{{ request()->routeIs('admin.amenities.*') ? 'active' : '' }}">
                     Quản lý tiện nghi

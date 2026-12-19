@@ -30,7 +30,7 @@
                     <div>
                         <span class="muted">Trạng thái</span>
                         <span class="status status--{{ $booking->status }}">
-                            {{ ucfirst($booking->status) }}
+                            {{ ['pending'=>'Chờ xác nhận','confirmed'=>'Đã xác nhận','checked_in'=>'Đang lưu trú','checked_out'=>'Đã trả phòng','no_show'=>'Không đến','cancelled'=>'Đã hủy'][$booking->status] ?? $booking->status }}
                         </span>
                     </div>
                     <div class="booking-total">

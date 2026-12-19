@@ -39,10 +39,26 @@ class StayController extends Controller
             ->orderBy('bookings.check_in_date')
             ->get();
 
+        $cleaning = DB::table('rooms')->where('status','cleaning')->orderBy('room_number')->get();
         return view(
             'receptionist.stays.index',
-            compact('datPhong')
+            compact('datPhong','cleaning')
         );
+    }
+
+    public function cleaned($id)
+    {
+        DB::transaction(function () use ($id) {
+            $room = DB::table('rooms')->where('id',$id)->lockForUpdate()->first();
+            abort_unless($room, 404);
+            $inUse = DB::table('booking_rooms as br')->join('stay_records as s','s.booking_room_id','=','br.id')
+                ->where('br.room_id',$id)->whereNull('s.actual_check_out')->exists();
+            if ($room->status !== 'cleaning' || $inUse) {
+                throw ValidationException::withMessages(['room'=>'Phòng không còn chờ dọn hoặc vẫn đang có khách.']);
+            }
+            DB::table('rooms')->where('id',$id)->update(['status'=>'available','updated_at'=>now()]);
+        }, 3);
+        return back()->with('success','Đã xác nhận dọn xong. Phòng sẵn sàng nhận khách.');
     }
 
     // Nhận phòng theo số phòng đã được phân khi xác nhận đơn.
@@ -225,7 +241,7 @@ class StayController extends Controller
                     ]);
 
                 $soPhongChuaTra = DB::table('booking_rooms')
-                    ->join(
+                    ->leftJoin(
                         'stay_records',
                         'booking_rooms.id',
                         '=',

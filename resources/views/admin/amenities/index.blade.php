@@ -46,6 +46,7 @@
                                 <th class="ps-4" style="width: 80px;">ID</th>
                                 <th>Tên tiện nghi</th>
                                 <th>Mô tả</th>
+                                <th>Loại phòng áp dụng</th>
                                 <th class="text-center" style="width: 180px;">Thao tác</th>
                             </tr>
                         </thead>
@@ -64,6 +65,7 @@
                                         {{ $amenity->description ?: 'Chưa có mô tả' }}
                                     </td>
 
+                                    <td>{{ $amenity->roomTypes->pluck('name')->join(', ') ?: 'Chưa gán' }}</td>
                                     <td class="text-center">
                                         <div class="d-flex justify-content-center gap-2">
                                             <a href="{{ route('admin.amenities.edit', $amenity->id) }}"
@@ -104,7 +106,7 @@
 
             @if ($amenities->hasPages())
                 <div class="card-footer bg-white">
-                    {{ $amenities->links() }}
+                    {{ $amenities->links('pagination::bootstrap-5') }}
                 </div>
             @endif
         </div>

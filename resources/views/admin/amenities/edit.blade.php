@@ -49,6 +49,25 @@
                         @enderror
                     </div>
 
+                    <div class="mb-3">
+                        <label for="icon" class="form-label fw-semibold">Biểu tượng</label>
+                        <select id="icon" name="icon" class="form-select">
+                            @foreach ($icons as $value => $text)
+                                <option value="{{ $value }}" @selected(old('icon', $amenity->icon) === $value)>{{ $text }}</option>
+                            @endforeach
+                        </select>
+                        @error('icon')
+                            <div class="text-danger small">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    @include('admin.partials.room-amenities', [
+                        'field' => 'room_types', 'items' => $roomTypes,
+                        'label' => 'Loại phòng áp dụng',
+                        'hint' => 'Chọn một hoặc nhiều loại phòng. Nếu bỏ trống, tiện nghi chỉ được lưu trong danh mục.',
+                        'emptyText' => 'Chưa có loại phòng. Bạn có thể gán tiện nghi khi thêm loại phòng.',
+                    ])
+
                     {{-- Nút thao tác --}}
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">

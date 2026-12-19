@@ -109,6 +109,9 @@ class InvoiceController extends Controller
                     );
                 }
 
+                if (!$booking->coupon_id && !$booking->coupon_code && $request->filled('coupon_code')) {
+                    app(CouponService::class)->lockForUse($booking->user_id, $request->input('coupon_code'));
+                }
                 $daCoHoaDon = DB::table('invoices')
                     ->where('booking_id', $booking->id)
                     ->exists();
@@ -221,7 +224,9 @@ class InvoiceController extends Controller
                     // Lễ tân có thể nhập mã nếu khách chưa sử dụng mã.
                     $coupon = app(CouponService::class)->calculate(
                         $enteredCode,
-                        $roomCharge
+                        $roomCharge,
+                        $booking->user_id,
+                        $booking->id
                     );
 
                     $couponId = $coupon['coupon_id'];

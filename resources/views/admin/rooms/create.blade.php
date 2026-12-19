@@ -43,6 +43,7 @@
                             </option>
                         @endforeach
                     </select>
+                    @include('admin.rooms.shared-gallery')
                     @if ($roomTypes->isEmpty())
                         <div class="form-text text-danger">
                             Chưa có loại phòng. Hãy tạo loại phòng trước.
@@ -64,10 +65,6 @@
                         <option value="available"
                             @selected(old('status', 'available') === 'available')>
                             Sẵn sàng
-                        </option>
-                        <option value="occupied"
-                            @selected(old('status') === 'occupied')>
-                            Đang có khách
                         </option>
                         <option value="cleaning"
                             @selected(old('status') === 'cleaning')>

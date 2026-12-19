@@ -37,7 +37,7 @@ class BookingController extends Controller
             'children' => ['nullable', 'integer', 'min:0', 'max:20'],
         ]);
 
-        $roomType = RoomType::with('amenities')
+        $roomType = RoomType::with('amenities')->where('is_active', true)
             ->findOrFail($validated['room_type_id']);
 
         // Kiểm tra sức chứa
@@ -82,7 +82,7 @@ class BookingController extends Controller
             'adults' => ['required', 'integer', 'min:1', 'max:20'],
             'children' => ['nullable', 'integer', 'min:0', 'max:20'],
             'guest_name' => ['required', 'string', 'max:120'],
-            'guest_phone' => ['required', 'string', 'max:30'],
+            'guest_phone' => ['required', 'string', 'max:20'],
             'guest_email' => ['required', 'email', 'max:120'],
             'note' => ['nullable', 'string', 'max:500'],
             'coupon_code' => ['nullable', 'string', 'max:40'],
@@ -92,6 +92,11 @@ class BookingController extends Controller
 
             $roomType = RoomType::lockForUpdate()
                 ->findOrFail($validated['room_type_id']);
+
+            app(CouponService::class)->lockForUse($request->user()->id, $validated['coupon_code'] ?? null);
+            if (!$roomType->is_active) {
+                throw ValidationException::withMessages(['room_type_id' => 'Loại phòng đã ngừng nhận đặt mới.']);
+            }
 
             // Kiểm tra sức chứa của phòng
             if (
@@ -126,7 +131,8 @@ class BookingController extends Controller
             // Kiểm tra và tính tiền giảm giá
             $coupon = app(CouponService::class)->calculate(
                 $validated['coupon_code'] ?? null,
-                $total
+                $total,
+                $request->user()->id
             );
 
             // Tính tổng tiền sau giảm giá
@@ -195,11 +201,9 @@ class BookingController extends Controller
             return back()->withErrors(['booking' => 'Không thể hủy đặt phòng sau khi đã qua ngày nhận phòng.']);
         }
 
-        $booking->update([
-            'status' => 'cancelled',
-            'cancelled_at' => now(),
-            'cancel_reason' => 'Khách hàng hủy đặt phòng.',
-        ]);
+        app(\App\Services\RoomAssignmentService::class)->cancel(
+            $booking->id, 'Khách hàng hủy đặt phòng.', $request->user()->id
+        );
 
         return redirect()->route('customer.bookings.show', $booking)
             ->with('success', 'Đặt phòng đã được hủy thành công.');

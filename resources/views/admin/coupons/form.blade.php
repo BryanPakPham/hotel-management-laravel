@@ -7,6 +7,21 @@
 @endif
 
 <div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label fw-semibold" for="usage-limit">Tổng lượt tối đa</label>
+        <input type="number" min="1" id="usage-limit" name="usage_limit" class="form-control"
+            value="{{ old('usage_limit', $coupon->usage_limit ?? '') }}" placeholder="Không giới hạn">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label fw-semibold" for="customer-limit">Lượt tối đa mỗi khách</label>
+        <input type="number" min="1" id="customer-limit" name="per_customer_limit" class="form-control"
+            value="{{ old('per_customer_limit', $coupon->per_customer_limit ?? '') }}" placeholder="Không giới hạn">
+    </div>
+    <div class="col-12">
+        <input type="hidden" name="first_booking_only" value="0">
+        <label><input type="checkbox" value="1" name="first_booking_only" @checked(old('first_booking_only', $coupon->first_booking_only ?? false))> Chỉ áp dụng cho lần đặt đầu tiên của tài khoản</label>
+        <div class="form-text">Mỗi đơn giữ một lượt từ khi đặt hoặc nhập mã tại quầy. Đơn hủy và khách không đến được trả lại lượt.</div>
+    </div>
 
     <div class="col-md-6">
         <label class="form-label fw-semibold">

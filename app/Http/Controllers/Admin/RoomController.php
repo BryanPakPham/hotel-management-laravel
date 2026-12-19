@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\RoomType;
+use App\Services\RoomAvailabilityService;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -14,6 +17,7 @@ class RoomController extends Controller
             ->join('room_types', 'rooms.room_type_id', '=', 'room_types.id')
             ->select(
                 'rooms.id',
+                'rooms.room_type_id',
                 'rooms.room_number',
                 'rooms.floor',
                 'rooms.status',
@@ -55,7 +59,12 @@ class RoomController extends Controller
             ->whereIn('status', ['cleaning', 'maintenance'])
             ->count();
 
+        $covers = RoomType::whereIn('id', $rooms->pluck('room_type_id'))
+            ->with(['images' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('sort_order')])
+            ->get()->mapWithKeys(fn ($type) => [$type->id => $type->images->first()?->url]);
+
         return view('admin.rooms.index', compact(
+            'covers',
             'rooms',
             'totalRooms',
             'availableRooms',
@@ -66,7 +75,7 @@ class RoomController extends Controller
 
     public function create()
     {
-        $roomTypes = DB::table('room_types')
+        $roomTypes = RoomType::with(['images' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('sort_order'), 'amenities'])
             ->orderBy('name')
             ->get();
 
@@ -90,9 +99,9 @@ class RoomController extends Controller
             'floor' => ['required', 'integer', 'min:0', 'max:255'],
             'status' => [
                 'required',
-                'in:available,occupied,cleaning,maintenance',
+                'in:available,cleaning,maintenance',
             ],
-            'note' => ['nullable', 'string'],
+            'note' => ['nullable', 'string','max:255'],
         ], [
             'room_number.required' => 'Vui lòng nhập số phòng.',
             'room_number.unique' => 'Số phòng này đã tồn tại.',
@@ -121,7 +130,7 @@ class RoomController extends Controller
             abort(404);
         }
 
-        $roomTypes = DB::table('room_types')
+        $roomTypes = RoomType::with(['images' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('sort_order'), 'amenities'])
             ->orderBy('name')
             ->get();
 
@@ -153,7 +162,7 @@ class RoomController extends Controller
                 'required',
                 'in:available,occupied,cleaning,maintenance',
             ],
-            'note' => ['nullable', 'string'],
+            'note' => ['nullable', 'string','max:255'],
         ], [
             'room_number.required' => 'Vui lòng nhập số phòng.',
             'room_number.unique' => 'Số phòng này đã được sử dụng.',
@@ -163,49 +172,62 @@ class RoomController extends Controller
             'status.required' => 'Vui lòng chọn trạng thái phòng.',
         ]);
 
-        DB::table('rooms')
-            ->where('id', $id)
-            ->update([
-                ...$validated,
-                'updated_at' => now(),
-            ]);
+        DB::transaction(function () use ($room, $validated, $id) {
+            DB::table('room_types')->whereIn('id', [$room->room_type_id, $validated['room_type_id']])
+                ->orderBy('id')->lockForUpdate()->get();
+            $current = DB::table('rooms')->where('id', $id)->lockForUpdate()->first();
+            abort_unless($current, 404);
+            $changeType = $current->room_type_id != $validated['room_type_id'];
+            $changeStatus = $current->status !== $validated['status'];
+            if ($current->room_type_id != $room->room_type_id) {
+                throw ValidationException::withMessages(['room' => 'Dữ liệu đã thay đổi. Hãy tải lại trang.']);
+            }
+            if ($changeStatus && ($validated['status'] === 'occupied' || $current->status === 'occupied')) {
+                throw ValidationException::withMessages(['status' => 'Chỉ nghiệp vụ nhận và trả phòng được thay đổi trạng thái có khách.']);
+            }
+            $assigned = DB::table('booking_rooms as br')->join('bookings as b','b.id','=','br.booking_id')
+                ->leftJoin('stay_records as s','s.booking_room_id','=','br.id')->where('br.room_id', $id)
+                ->whereNull('s.actual_check_out')
+                ->where(fn ($q) => $q->whereNotNull('s.actual_check_in')->orWhere(fn ($q) =>
+                    $q->whereIn('b.status', ['pending','confirmed','checked_in'])->where('b.check_out_date','>',today()->toDateString())));
+            $inUse = (clone $assigned)->whereNotNull('s.actual_check_in')->exists() || $current->status === 'occupied';
+            if ($inUse && ($changeType || $changeStatus || $current->room_number !== $validated['room_number'])) {
+                throw ValidationException::withMessages(['room' => 'Phòng đang có khách, chỉ có thể sửa thông tin phụ.']);
+            }
+            if (($changeType || $current->room_number !== $validated['room_number'] || ($changeStatus && $validated['status'] === 'maintenance')) && $assigned->exists()) {
+                throw ValidationException::withMessages(['room' => 'Phòng đã có đơn. Hãy đổi phòng cho khách trước.']);
+            }
+            if ($changeStatus && $validated['status'] === 'cleaning' && $assigned->where('b.check_in_date','<=',today()->toDateString())->exists()) {
+                throw ValidationException::withMessages(['room' => 'Có đơn cần nhận phòng hôm nay.']);
+            }
+            DB::table('rooms')->where('id', $id)->update([...$validated,'updated_at'=>now()]);
+            if ($changeType || ($changeStatus && $validated['status'] !== 'available')) {
+                app(RoomAvailabilityService::class)->checkCapacity($current->room_type_id);
+            }
+        }, 3);
 
-        return redirect()
-            ->route('admin.rooms.index')
-            ->with('success', 'Cập nhật phòng thành công.');
+        return redirect()->route('admin.rooms.index')->with('success', 'Đã cập nhật phòng.');
     }
 
     public function destroy(string $id)
     {
-        $room = DB::table('rooms')->where('id', $id)->first();
-
-        if (!$room) {
-            abort(404);
+        $typeId = DB::table('rooms')->where('id', $id)->value('room_type_id');
+        abort_unless($typeId, 404);
+        try {
+            DB::transaction(function () use ($typeId, $id) {
+                RoomType::lockForUpdate()->findOrFail($typeId);
+                $room = DB::table('rooms')->where('id', $id)->lockForUpdate()->first();
+                abort_unless($room, 404);
+                if ($room->room_type_id != $typeId || $room->status === 'occupied'
+                    || DB::table('booking_rooms')->where('room_id', $id)->exists()) {
+                    throw ValidationException::withMessages(['room' => 'Không thể xóa phòng đã thay đổi, đang có khách hoặc có lịch sử đặt.']);
+                }
+                DB::table('rooms')->where('id', $id)->delete();
+                app(RoomAvailabilityService::class)->checkCapacity($typeId);
+            }, 3);
+        } catch (ValidationException $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        $hasBookings = DB::table('booking_rooms')
-            ->where('room_id', $id)
-            ->exists();
-
-        if ($hasBookings) {
-            return redirect()
-                ->route('admin.rooms.index')
-                ->with(
-                    'error',
-                    'Không thể xóa phòng đã có lịch sử đặt phòng.'
-                );
-        }
-
-        if ($room->status === 'occupied') {
-            return redirect()
-                ->route('admin.rooms.index')
-                ->with('error', 'Không thể xóa phòng đang có khách.');
-        }
-
-        DB::table('rooms')->where('id', $id)->delete();
-
-        return redirect()
-            ->route('admin.rooms.index')
-            ->with('success', 'Xóa phòng thành công.');
+        return redirect()->route('admin.rooms.index')->with('success','Đã xóa phòng.');
     }
 }

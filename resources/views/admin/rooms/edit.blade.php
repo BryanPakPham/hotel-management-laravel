@@ -44,6 +44,7 @@
                             </option>
                         @endforeach
                     </select>
+                    @include('admin.rooms.shared-gallery')
                 </div>
 
                 <div class="mb-3">
@@ -56,14 +57,14 @@
 
                 <div class="mb-3">
                     <label class="form-label">Trạng thái</label>
+                    @if ($room->status === 'occupied')
+                        <input type="hidden" name="status" value="occupied">
+                        <div class="form-control bg-light">Đang có khách · Cập nhật khi lễ tân trả phòng</div>
+                    @else
                     <select name="status" class="form-select" required>
                         <option value="available"
                             @selected(old('status', $room->status) === 'available')>
                             Sẵn sàng
-                        </option>
-                        <option value="occupied"
-                            @selected(old('status', $room->status) === 'occupied')>
-                            Đang có khách
                         </option>
                         <option value="cleaning"
                             @selected(old('status', $room->status) === 'cleaning')>
@@ -74,6 +75,7 @@
                             Bảo trì
                         </option>
                     </select>
+                    @endif
                 </div>
 
                 <div class="mb-3">

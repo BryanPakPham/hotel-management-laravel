@@ -9,8 +9,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property string $slug
- * @property int $available_rooms_count
- * @property int $bookings_count
  */
 class RoomType extends Model
 {
@@ -19,6 +17,7 @@ class RoomType extends Model
     protected $fillable = [
         'name',
         'slug',
+        'is_active',
         'description',
         'base_price',
         'max_adults',
@@ -32,6 +31,7 @@ class RoomType extends Model
         return [
             'base_price' => 'decimal:2',
             'area' => 'decimal:2',
+            'is_active' => 'boolean',
             'max_adults' => 'integer',
             'max_children' => 'integer',
         ];

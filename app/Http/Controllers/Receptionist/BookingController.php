@@ -104,7 +104,7 @@ class BookingController extends Controller
             ->get();
 
         // Lấy danh sách phòng phù hợp với từng loại phòng đã đặt
-        if ($dat->status === 'pending') {
+        if (in_array($dat->status, ['pending','confirmed'], true)) {
 
             $availability = app(RoomAvailabilityService::class);
 
@@ -142,51 +142,7 @@ class BookingController extends Controller
     // Huy don dat phong
     public function cancel($id)
     {
-        $dat = DB::table('bookings')
-            ->where('id', $id)
-            ->first();
-
-        if (!$dat) {
-            abort(404, 'Không tìm thấy đơn đặt phòng.');
-        }
-
-        // Chi cho phep huy don dang cho hoac da xac nhan
-        if (!in_array($dat->status, ['pending', 'confirmed'])) {
-            return back()->with(
-                'error',
-                'Đơn đặt phòng này không thể hủy.'
-            );
-        }
-
-        // Kiem tra khach da nhan phong hay chua
-        $daNhanPhong = DB::table('booking_rooms')
-            ->join(
-                'stay_records',
-                'booking_rooms.id',
-                '=',
-                'stay_records.booking_room_id'
-            )
-            ->where('booking_rooms.booking_id', $id)
-            ->whereNotNull('stay_records.actual_check_in')
-            ->exists();
-
-        if ($daNhanPhong) {
-            return back()->with(
-                'error',
-                'Không thể hủy đơn vì khách đã nhận phòng.'
-            );
-        }
-
-        DB::table('bookings')
-            ->where('id', $id)
-            ->update([
-                'status' => 'cancelled',
-                'updated_at' => now()
-            ]);
-
-        return back()->with(
-            'success',
-            'Hủy đơn đặt phòng thành công.'
-        );
+        app(RoomAssignmentService::class)->cancel($id, 'Lễ tân hủy đặt phòng.');
+        return back()->with('success','Đã hủy đặt phòng.');
     }
 }

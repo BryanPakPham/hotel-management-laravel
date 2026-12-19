@@ -33,7 +33,7 @@ class RoomController extends Controller
         $availability = app(RoomAvailabilityService::class);
 
         // Lấy các loại phòng phù hợp sức chứa
-        $roomTypes = RoomType::query()
+        $roomTypes = RoomType::query()->where('is_active', true)
             ->with([
                 'images' => fn($query) => $query
                     ->orderByDesc('is_primary')
@@ -47,7 +47,7 @@ class RoomController extends Controller
 
         // Tính số lượng phòng thực tế còn có thể đặt
         foreach ($roomTypes as $roomType) {
-            /** @var RoomType $roomType */
+
             $roomType->available_rooms_count = $availability
                 ->availableCount(
                     $roomType->id,
@@ -95,6 +95,7 @@ class RoomController extends Controller
 
     public function show(Request $request, RoomType $roomType)
     {
+        abort_unless($roomType->is_active, 404);
         $validated = $request->validate([
             'checkin' => ['nullable', 'date', 'after_or_equal:today'],
             'checkout' => ['nullable', 'date', 'after:checkin'],
@@ -147,8 +148,6 @@ class RoomController extends Controller
         ];
 
         $roomServices = [
-            ['icon' => 'bi-wifi', 'label' => 'Wi-Fi tốc độ cao miễn phí'],
-            ['icon' => 'bi-snow', 'label' => 'Điều hòa hai chiều'],
             ['icon' => 'bi-shield-check', 'label' => 'Dọn phòng hằng ngày'],
             ['icon' => 'bi-clock', 'label' => 'Lễ tân hỗ trợ 24/7'],
             ['icon' => 'bi-car-front', 'label' => 'Hỗ trợ đặt xe và tour'],

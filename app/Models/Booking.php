@@ -33,6 +33,17 @@ class Booking extends Model
         'discount_amount',
     ];
 
+    // Hai cột DATE chỉ lưu ngày, kể cả trên SQLite.
+    public function setCheckInDateAttribute($value): void
+    {
+        $this->attributes['check_in_date'] = $this->asDateTime($value)->toDateString();
+    }
+
+    public function setCheckOutDateAttribute($value): void
+    {
+        $this->attributes['check_out_date'] = $this->asDateTime($value)->toDateString();
+    }
+
     protected function casts(): array
     {
         return [

@@ -192,6 +192,9 @@
 
                                 {{-- Loại phòng --}}
                                 <td>
+                                    @if ($url = $covers[$room->room_type_id] ?? null)
+                                        <img src="{{ $url }}" alt="" class="rounded me-2 object-fit-cover" width="64" height="44">
+                                    @endif
                                     {{ $room->room_type_name }}
                                 </td>
 

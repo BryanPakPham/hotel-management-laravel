@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\BookingActionController;
+
 use Illuminate\Support\Facades\Route;
 
 // Controller Admin
@@ -105,6 +107,11 @@ Route::middleware(['auth', 'role:admin'])
 
 
         // Quản lý đặt phòng
+        Route::post('/bookings/{id}/move', [BookingActionController::class, 'move'])
+            ->whereNumber('id')->name('bookings.move');
+        Route::post('/bookings/{id}/no-show', [BookingActionController::class, 'noShow'])
+            ->whereNumber('id')->name('bookings.no-show');
+
         Route::get('/bookings', [AdminBookingController::class, 'index'])
             ->name('bookings.index');
 
@@ -120,6 +127,9 @@ Route::middleware(['auth', 'role:admin'])
             ->whereNumber('id')
             ->name('bookings.cancel');
 
+
+        Route::resource('staff', \App\Http\Controllers\Admin\StaffController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update']);
 
         // Quản lý người dùng
         Route::get('/users', [UserController::class, 'index'])
@@ -217,6 +227,11 @@ Route::middleware(['auth', 'role:receptionist'])
 
 
         // Quản lý đặt phòng
+        Route::post('/bookings/{id}/move', [BookingActionController::class, 'move'])
+            ->whereNumber('id')->name('bookings.move');
+        Route::post('/bookings/{id}/no-show', [BookingActionController::class, 'noShow'])
+            ->whereNumber('id')->name('bookings.no-show');
+
         Route::get('/bookings', [ReceptionistBookingController::class, 'index'])
             ->name('bookings.index');
 
@@ -240,6 +255,9 @@ Route::middleware(['auth', 'role:receptionist'])
         Route::post('/stays/{id}/check-out', [ReceptionistStayController::class, 'checkOut'])
             ->name('stays.checkOut');
 
+
+        Route::post('/rooms/{id}/cleaned', [ReceptionistStayController::class, 'cleaned'])
+            ->whereNumber('id')->name('rooms.cleaned');
 
         // Ghi nhận dịch vụ
         Route::get('/services', [ReceptionistServiceController::class, 'index'])

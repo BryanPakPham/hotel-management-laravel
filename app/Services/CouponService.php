@@ -3,11 +3,30 @@
 namespace App\Services;
 
 use App\Models\Coupon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class CouponService
 {
-    public function calculate(?string $code, float $roomAmount): array
+    // Khóa trước truy vấn đọc đầu tiên của giao dịch để tránh hai yêu cầu dùng lượt cuối.
+    public function lockForUse(int $userId, ?string $code): void
+    {
+        DB::table('users')->where('id', $userId)->lockForUpdate()->first();
+        if (trim($code ?? '') !== '') {
+            Coupon::where('code', strtoupper(trim($code)))->lockForUpdate()->first();
+        }
+    }
+
+    // Một đơn chỉ chiếm một lượt, kể cả khi mã xuất hiện trên cả đơn và hóa đơn.
+    public function usages(int $couponId)
+    {
+        return DB::table('bookings as b')->leftJoin('invoices as i', 'i.booking_id', '=', 'b.id')
+            ->whereNotIn('b.status', ['cancelled','no_show'])
+            ->where(fn ($q) => $q->where('b.coupon_id', $couponId)->orWhere('i.coupon_id', $couponId))
+            ->distinct();
+    }
+
+    public function calculate(?string $code, float $roomAmount, int $userId, ?int $bookingId = null): array
     {
         $code = strtoupper(trim($code ?? ''));
 
@@ -64,6 +83,20 @@ class CouponService
                     . number_format($coupon->min_amount, 0, ',', '.')
                     . ' VNĐ.'
             ]);
+        }
+
+        $used = $this->usages($coupon->id);
+        if ($coupon->usage_limit !== null && (clone $used)->count('b.id') >= $coupon->usage_limit) {
+            throw ValidationException::withMessages(['coupon_code' => 'Mã đã hết lượt sử dụng.']);
+        }
+        if ($coupon->per_customer_limit !== null
+            && $used->where('b.user_id', $userId)->count('b.id') >= $coupon->per_customer_limit) {
+            throw ValidationException::withMessages(['coupon_code' => 'Tài khoản đã dùng hết số lượt của mã này.']);
+        }
+        if ($coupon->first_booking_only && DB::table('bookings')->where('user_id',$userId)
+            ->whereNotIn('status',['cancelled','no_show'])
+            ->when($bookingId, fn ($q) => $q->where('id','<',$bookingId))->exists()) {
+            throw ValidationException::withMessages(['coupon_code' => 'Mã chỉ áp dụng cho lần đặt phòng đầu tiên.']);
         }
 
         // Tính số tiền giảm giá

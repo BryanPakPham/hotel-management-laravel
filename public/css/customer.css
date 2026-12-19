@@ -886,7 +886,7 @@
 .room-detail__gallery-grid {
     display: grid;
     grid-template-columns: 1.8fr 1fr;
-    grid-template-rows: repeat(2, minmax(150px, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: 8px;
     height: 408px;
 }
@@ -3031,3 +3031,13 @@ select:focus-visible {
         min-height: 420px;
     }
 }
+
+.room-detail__gallery-grid[data-count="0"] > button,
+.room-detail__gallery-grid[data-count="1"] > button {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+}
+.room-detail__gallery-grid[data-count="2"] > button {
+    grid-row: 1 / -1;
+}
+.room-detail__gallery-item:disabled { cursor: default; }

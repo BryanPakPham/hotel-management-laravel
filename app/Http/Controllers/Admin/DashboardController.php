@@ -122,7 +122,29 @@ class DashboardController extends Controller
                 COALESCE(SUM(total_amount), 0) as invoice_total')
             ->first();
 
+        $occupancy = $totalRooms ? round(100 * $occupiedRooms / $totalRooms, 1) : 0;
+        $cancelledCount = DB::table('bookings')->where('status','cancelled')
+            ->where('cancelled_at','>=',$start)->where('cancelled_at','<',$end)->count();
+        $noShowCount = DB::table('bookings')->where('status','no_show')
+            ->where('check_in_date','>=',$start->toDateString())->where('check_in_date','<',$end->toDateString())->count();
+        $collected = DB::table('payments')->where('status','success')->groupBy('invoice_id')
+            ->selectRaw('invoice_id, SUM(amount) as received');
+        $outstanding = DB::table('invoices as i')->leftJoinSub($collected, 'p','p.invoice_id','=','i.id')
+            ->whereIn('i.status',['unpaid','partial'])->where('i.issued_at','>=',$start)->where('i.issued_at','<',$end)
+            ->selectRaw('SUM(CASE WHEN i.total_amount > COALESCE(p.received,0) THEN i.total_amount - COALESCE(p.received,0) ELSE 0 END) as balance')
+            ->value('balance') ?? 0;
+        $topTypes = DB::table('booking_rooms as br')->join('bookings as b','b.id','=','br.booking_id')
+            ->join('room_types as t','t.id','=','br.room_type_id')->whereNotIn('b.status',['cancelled','no_show'])
+            ->where('b.check_in_date','>=',$start->toDateString())->where('b.check_in_date','<',$end->toDateString())
+            ->groupBy('t.id','t.name')->selectRaw('t.name, COUNT(*) as qty')
+            ->orderByDesc('qty')->orderBy('t.name')->limit(5)->get();
+        $topServices = DB::table('booking_services as bs')->join('services as s','s.id','=','bs.service_id')
+            ->where('bs.used_at','>=',$start)->where('bs.used_at','<',$end)
+            ->groupBy('s.id','s.name','s.unit')->selectRaw('s.name, s.unit, SUM(bs.quantity) as qty')
+            ->orderByDesc('qty')->orderBy('s.name')->limit(5)->get();
+
         return view('admin.dashboard', compact(
+            'occupancy', 'outstanding', 'cancelledCount', 'noShowCount', 'topTypes', 'topServices',
             'totalRooms',
             'availableRooms',
             'occupiedRooms',

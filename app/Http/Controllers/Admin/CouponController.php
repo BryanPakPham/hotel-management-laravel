@@ -22,6 +22,11 @@ class CouponController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $counter = app(\App\Services\CouponService::class);
+        foreach ($coupons as $coupon) {
+            $coupon->used_count = $counter->usages($coupon->id)->count('b.id');
+        }
+
         return view('admin.coupons.index', compact('coupons'));
     }
 
@@ -136,6 +141,9 @@ class CouponController extends Controller
 
             'expires_at' => $expiryRules,
 
+            'usage_limit' => 'nullable|integer|min:1|max:1000000000',
+            'per_customer_limit' => 'nullable|integer|min:1|max:1000000000',
+            'first_booking_only' => 'sometimes|boolean',
             'is_active' => 'required|boolean',
 
         ], [

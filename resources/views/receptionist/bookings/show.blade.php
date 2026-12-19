@@ -211,7 +211,7 @@
             </div>
 
             <span class="booking-detail-status">
-                {{ $dat->status }}
+                {{ ['pending'=>'Chờ xác nhận','confirmed'=>'Đã xác nhận','checked_in'=>'Đang lưu trú','checked_out'=>'Đã trả phòng','cancelled'=>'Đã hủy','no_show'=>'Không đến'][$dat->status] ?? $dat->status }}
             </span>
         </div>
 
@@ -286,7 +286,7 @@
                     <div class="booking-info-row">
                         <span class="booking-info-label">Trạng thái hiện tại</span>
                         <span class="booking-info-value">
-                            {{ $dat->status }}
+                            {{ ['pending'=>'Chờ xác nhận','confirmed'=>'Đã xác nhận','checked_in'=>'Đang lưu trú','checked_out'=>'Đã trả phòng','cancelled'=>'Đã hủy','no_show'=>'Không đến'][$dat->status] ?? $dat->status }}
                         </span>
                     </div>
                 </div>
@@ -488,6 +488,7 @@
 
             </div>
 
+    @include('shared.booking-actions', ['role' => 'receptionist', 'order' => $dat, 'lines' => $cacPhong])
             {{-- Nút quay lại --}}
             <div class="mt-4">
                 <a href="{{ route('receptionist.bookings.index') }}" class="booking-back-btn">

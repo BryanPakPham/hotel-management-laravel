@@ -14,6 +14,7 @@
     </div>
 
     @include('admin.revenue.summary')
+    @include('admin.revenue.operations')
 
     {{-- Thống kê phòng --}}
     <div class="row g-3 mb-4">
@@ -33,7 +34,7 @@
                 <div class="card-body">
                     <div class="text-secondary mb-2">Phòng trống</div>
                     <h2 class="fw-bold text-success">{{ $availableRooms }}</h2>
-                    <div class="small text-secondary">Trạng thái available</div>
+                    <div class="small text-secondary">Sẵn sàng tại thời điểm hiện tại</div>
                 </div>
             </div>
         </div>
@@ -43,7 +44,7 @@
                 <div class="card-body">
                     <div class="text-secondary mb-2">Phòng đang sử dụng</div>
                     <h2 class="fw-bold text-danger">{{ $occupiedRooms }}</h2>
-                    <div class="small text-secondary">Trạng thái occupied</div>
+                    <div class="small text-secondary">Đã nhận phòng</div>
                 </div>
             </div>
         </div>

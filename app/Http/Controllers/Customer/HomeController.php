@@ -33,7 +33,7 @@ class HomeController extends Controller
             ]);
         }
 
-        $roomTypes = RoomType::query()
+        $roomTypes = RoomType::query()->where('is_active', true)
             ->with(['images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order')])
             ->withCount('rooms')
             ->orderBy('base_price')
@@ -58,7 +58,7 @@ class HomeController extends Controller
             ->groupBy('room_type_id')
             ->pluck('bookings_count', 'room_type_id');
 
-        $roomTypes = RoomType::query()
+        $roomTypes = RoomType::query()->where('is_active', true)
             ->with(['images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order'), 'amenities'])
             ->get()
             ->each(function ($roomType) use ($bookingCounts) {

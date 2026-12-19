@@ -89,6 +89,11 @@
 
                                 <td class="fw-bold text-primary">
                                     {{ $coupon->code }}
+                                    <div class="small fw-normal text-secondary">
+                                        Đã dùng {{ $coupon->used_count }} / {{ $coupon->usage_limit ?? '∞' }} lượt
+                                        @if ($coupon->per_customer_limit) · {{ $coupon->per_customer_limit }} lượt/khách @endif
+                                        @if ($coupon->first_booking_only) · Đơn đầu tiên @endif
+                                    </div>
                                 </td>
 
                                 <td>

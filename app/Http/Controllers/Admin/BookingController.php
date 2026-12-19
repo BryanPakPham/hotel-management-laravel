@@ -106,7 +106,7 @@ class BookingController extends Controller
             ->get();
 
         // Lấy danh sách phòng phù hợp nếu đơn chưa xác nhận
-        if ($booking->status === 'pending') {
+        if (in_array($booking->status, ['pending','confirmed'], true)) {
 
             $availability = app(RoomAvailabilityService::class);
 
@@ -146,36 +146,13 @@ class BookingController extends Controller
     public function cancel(Request $request, string $id)
     {
         $request->validate([
-            'cancel_reason' => ['required', 'string', 'max:1000'],
+            'cancel_reason' => ['required', 'string', 'max:255'],
         ], [
             'cancel_reason.required' => 'Vui lòng nhập lý do hủy đặt phòng.',
-            'cancel_reason.max' => 'Lý do hủy không được vượt quá 1000 ký tự.',
+            'cancel_reason.max' => 'Lý do hủy không được vượt quá 255 ký tự.',
         ]);
 
-        $booking = DB::table('bookings')->where('id', $id)->first();
-
-        if (!$booking) {
-            abort(404);
-        }
-
-        if (!in_array($booking->status, ['pending', 'confirmed'], true)) {
-            return redirect()
-                ->route('admin.bookings.show', $id)
-                ->with('error', 'Không thể hủy đơn ở trạng thái hiện tại.');
-        }
-
-        DB::table('bookings')
-            ->where('id', $id)
-            ->whereIn('status', ['pending', 'confirmed'])
-            ->update([
-                'status' => 'cancelled',
-                'cancel_reason' => $request->cancel_reason,
-                'cancelled_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-        return redirect()
-            ->route('admin.bookings.show', $id)
-            ->with('success', 'Hủy đặt phòng thành công.');
+        app(RoomAssignmentService::class)->cancel($id, $request->cancel_reason);
+        return back()->with('success','Đã hủy đặt phòng.');
     }
 }

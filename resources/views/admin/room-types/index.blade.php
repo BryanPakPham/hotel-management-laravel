@@ -96,11 +96,14 @@
                                 </td>
 
                                 <td>
+                                    @if ($cover = $roomType->images->first())
+                                        <img src="{{ $cover->url }}" width="84" height="56" class="rounded float-start me-3 object-fit-cover" alt="">
+                                    @endif
                                     <div class="fw-semibold">
                                         {{ $roomType->name }}
                                     </div>
                                     <small class="text-muted">
-                                        {{ $roomType->slug }}
+                                        {{ $roomType->images->count() }} ảnh · {{ $roomType->is_active ? 'Đang mở bán' : 'Ngừng nhận đặt' }}
                                     </small>
                                 </td>
 
@@ -158,7 +161,7 @@
             {{-- Phân trang --}}
             @if ($roomTypes->hasPages())
                 <div class="d-flex justify-content-end mt-3">
-                    {{ $roomTypes->links() }}
+                    {{ $roomTypes->links('pagination::bootstrap-5') }}
                 </div>
             @endif
         </div>

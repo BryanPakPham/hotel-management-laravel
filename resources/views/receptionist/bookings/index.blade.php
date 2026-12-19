@@ -355,7 +355,7 @@
 
                             <td>
                                 <span class="booking-status">
-                                    {{ $dat->status }}
+                                    {{ ['pending'=>'Chờ xác nhận','confirmed'=>'Đã xác nhận','checked_in'=>'Đang lưu trú','checked_out'=>'Đã trả phòng','cancelled'=>'Đã hủy','no_show'=>'Không đến'][$dat->status] ?? $dat->status }}
                                 </span>
                             </td>
 

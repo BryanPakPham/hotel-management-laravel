@@ -21,7 +21,7 @@
             @endif
 
             <form action="{{ route('admin.room-types.store') }}"
-                  method="POST">
+                  method="POST" enctype="multipart/form-data">
                 @csrf
 
                 <div class="mb-3">
@@ -78,6 +78,15 @@
                     <textarea name="description" class="form-control"
                               rows="4">{{ old('description') }}</textarea>
                 </div>
+
+                @include('admin.room-types.gallery')
+
+                @include('admin.partials.room-amenities', [
+                    'field' => 'amenities', 'items' => $amenities,
+                    'label' => 'Tiện nghi của loại phòng',
+                    'hint' => 'Chọn các tiện nghi có ở tất cả các phòng thuộc loại này.',
+                    'emptyText' => 'Chưa có tiện nghi. Bạn có thể thêm và gán sau tại Quản lý tiện nghi.',
+                ])
 
                 <div class="d-flex gap-2">
                     <a href="{{ route('admin.room-types.index') }}"

@@ -326,6 +326,21 @@
 @endpush
 
 @section('content')
+@if ($cleaning->isNotEmpty())
+    <section class="card border-0 shadow-sm p-3 mb-4">
+        <h5 class="fw-bold">Phòng chờ dọn ({{ $cleaning->count() }})</h5>
+        <div class="small text-secondary mb-2">Chỉ xác nhận sau khi bộ phận buồng phòng đã hoàn tất vệ sinh.</div>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach ($cleaning as $room)
+                <form action="{{ route('receptionist.rooms.cleaned', $room->id) }}" method="POST"
+                      onsubmit="return confirm('Đã vệ sinh và kiểm tra phòng này?')">
+                    @csrf
+                    <button class="btn btn-sm btn-outline-success">Phòng {{ $room->room_number }} · Đã dọn xong</button>
+                </form>
+            @endforeach
+        </div>
+    </section>
+@endif
 <div class="stay-page">
 
     <div class="mb-4">

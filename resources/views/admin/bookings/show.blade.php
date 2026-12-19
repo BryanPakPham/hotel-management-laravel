@@ -45,6 +45,7 @@
         </a>
     </div>
 
+    @include('shared.booking-actions', ['role' => 'admin', 'order' => $booking, 'lines' => $bookingRooms])
     {{-- Thông tin đơn đặt phòng --}}
     <div class="card border-0 shadow-sm rounded-3 mb-4">
         <div class="card-body p-4">
@@ -373,7 +374,7 @@
                             </label>
 
                             <textarea name="cancel_reason" id="cancel_reason" class="form-control @error('cancel_reason') is-invalid @enderror"
-                                rows="3" maxlength="1000" required placeholder="Nhập lý do hủy đặt phòng...">{{ old('cancel_reason') }}</textarea>
+                                rows="3" maxlength="255" required placeholder="Nhập lý do hủy đặt phòng...">{{ old('cancel_reason') }}</textarea>
 
                             @error('cancel_reason')
                                 <div class="invalid-feedback">

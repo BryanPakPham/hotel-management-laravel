@@ -9,17 +9,17 @@
 
         <div class="room-detail__top">
             <div class="room-detail__gallery">
-                <div class="room-detail__gallery-grid">
-                    @for ($imageIndex = 0; $imageIndex < 4; $imageIndex++)
+                <div class="room-detail__gallery-grid" data-count="{{ $roomType->images->count() }}">
+                    @for ($imageIndex = 0; $imageIndex < max(1, min(3, $roomType->images->count())); $imageIndex++)
                         @php($image=$roomType->images->get($imageIndex))
-                        <button type="button" class="room-detail__gallery-item {{ $imageIndex === 0 ? 'room-detail__gallery-item--large' : '' }}" data-room-image="{{ $image ? $image->url : '' }}" data-room-index="{{ $image ? $imageIndex : '' }}" aria-label="Xem ảnh {{ $imageIndex + 1 }}">
+                        <button type="button" class="room-detail__gallery-item {{ $imageIndex === 0 ? 'room-detail__gallery-item--large' : '' }}" @disabled(!$image) data-room-image="{{ $image ? $image->url : '' }}" data-room-index="{{ $image ? $imageIndex : '' }}" aria-label="Xem ảnh {{ $imageIndex + 1 }}">
                             @if ($image)
                             <img src="{{ $image->url }}" alt="{{ $roomType->name }} - ảnh {{ $imageIndex + 1 }}">
                             @else
                             <span class="room-card__placeholder"><i class="bi bi-building"></i></span>
                             @endif
-                            @if ($imageIndex === 3 && $roomType->images->count() > 4)
-                            <span class="room-detail__more-images">+{{ $roomType->images->count() - 4 }} ảnh</span>
+                            @if ($imageIndex === 2 && $roomType->images->count() > 3)
+                            <span class="room-detail__more-images">+{{ $roomType->images->count() - 3 }} ảnh</span>
                             @endif
                         </button>
                         @endfor
@@ -76,7 +76,7 @@
         <section class="room-detail__highlights">
             <h2>Điểm nổi bật của phòng</h2>
             <div class="room-highlight-grid">
-                <div><i class="bi bi-wifi"></i><span><strong>Wi-Fi miễn phí</strong><small>Kết nối ổn định trong phòng</small></span></div>
+                <div><i class="bi bi-list-check"></i><span><strong>Tiện nghi trong phòng</strong><small>{{ $roomType->amenities->isEmpty() ? 'Đang cập nhật' : $roomType->amenities->count() . ' tiện nghi' }}</small></span></div>
                 <div><i class="bi bi-shield-check"></i><span><strong>Không gian riêng tư</strong><small>Phù hợp nghỉ dưỡng và công tác</small></span></div>
                 <div><i class="bi bi-cup-hot"></i><span><strong>Dịch vụ chu đáo</strong><small>Hỗ trợ nhanh chóng 24/7</small></span></div>
             </div>
@@ -96,13 +96,19 @@
         </section>
 
         <section class="room-detail__amenities">
-            <h2>Các tiện nghi được ưa chuộng</h2>
+            <h2>Tiện nghi của loại phòng</h2>
             <div class="room-amenity-row">
                 @forelse ($roomType->amenities as $amenity)
-                <span><i class="{{ $amenity->icon ?: 'bi bi-check2-circle' }}"></i>{{ $amenity->name }}</span>
+                <span title="{{ $amenity->description }}"><i class="{{ $amenity->icon ?: 'bi bi-check2-circle' }}"></i>{{ $amenity->name }}</span>
                 @empty
                 <span><i class="bi bi-check2-circle"></i>Đang cập nhật tiện nghi</span>
                 @endforelse
+            </div>
+        </section>
+
+        <section class="room-detail__amenities">
+            <h2>Tiện ích chung của khách sạn</h2>
+            <div class="room-amenity-row">
                 @foreach ($roomServices as $service)
                 <span><i class="bi {{ $service['icon'] }}"></i>{{ $service['label'] }}</span>
                 @endforeach

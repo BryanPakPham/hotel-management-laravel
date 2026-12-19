@@ -15,7 +15,8 @@ class Coupon extends Model
         'min_amount',
         'starts_at',
         'expires_at',
-        'is_active'
+        'is_active',
+        'usage_limit', 'per_customer_limit', 'first_booking_only',
     ];
 
     protected $casts = [
